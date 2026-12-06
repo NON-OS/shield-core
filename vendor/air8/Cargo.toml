@@ -1,0 +1,19 @@
+[package]
+name = "air8"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "The format 8 circuits: the attestation statement, and the transfer statements to follow"
+
+[lib]
+name = "air8"
+
+[dependencies]
+stark8 = { path = "../stark8" }
+
+[dev-dependencies]
+# The format 7 statement, to hold the format 8 circuit to the same leaf,
+# compression and root.
+stark_proofs = { path = "../stark_proofs", features = ["fri8"] }
+# Format 7's Poseidon, to hold the pinned constants to it.
+nonos-stark = { path = "../nonos-stark", default-features = false }

@@ -10,6 +10,8 @@ exclude = [
     "vendor/nox_prover",
     "vendor/nonos_hd",
     "vendor/nonos_seal",
+    "vendor/stark8",
+    "vendor/air8",
     "fuzz",
 ]
 resolver = "2"
@@ -27,6 +29,10 @@ rayon = "=1.12.0"
 nonos_hd = { path = "vendor/nonos_hd" }
 nonos_seal = { path = "vendor/nonos_seal" }
 nox_verified = { path = "verified" }
+stark8 = { path = "vendor/stark8" }
+air8 = { path = "vendor/air8" }
+hkdf = { version = "=0.12.4", default-features = false }
+sha2 = { version = "=0.10.9", default-features = false }
 blake3 = { version = "=1.8.7", default-features = false }
 getrandom = "=0.2.17"
 x25519-dalek = { version = "=2.0.1", default-features = false, features = ["static_secrets", "zeroize"] }

@@ -20,6 +20,7 @@ pub mod net;
 pub mod notes;
 pub mod prover;
 pub mod store;
+pub mod v3;
 pub mod wallet;
 
 uniffi::setup_scaffolding!();

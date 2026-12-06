@@ -40,6 +40,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "air8"
+version = "0.1.0"
+dependencies = [
+ "stark8",
+]
+
+[[package]]
 name = "amplify"
 version = "4.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2476,10 +2483,12 @@ dependencies = [
 name = "nox_shield_core"
 version = "0.1.0"
 dependencies = [
+ "air8",
  "arti-client",
  "blake3",
  "chacha20poly1305",
  "getrandom 0.2.17",
+ "hkdf",
  "k256",
  "nonos-stark",
  "nonos_hd",
@@ -2488,7 +2497,10 @@ dependencies = [
  "nox_verified",
  "rayon",
  "rustls",
+ "serde_json",
+ "sha2",
  "sha3 0.12.0",
+ "stark8",
  "stark_proofs",
  "tokio",
  "tor-rtcompat",
@@ -3828,6 +3840,10 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "stark8"
+version = "0.1.0"
 
 [[package]]
 name = "stark_proofs"

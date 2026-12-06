@@ -1,0 +1,22 @@
+[package]
+name = "stark8"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "The format 8 engine: Goldilocks with cubic-extension challenges, a split composition, streamed commitments"
+
+[lib]
+name = "stark8"
+
+[dependencies]
+
+[dev-dependencies]
+# The reference the base field is checked against, element for element.
+nonos-stark = { path = "../nonos-stark" }
+# The reference Poseidon2 is checked against, permutation for permutation.
+p3-goldilocks = "=0.8.0"
+p3-field = "=0.8.0"
+p3-symmetric = "=0.8.0"
+
+[features]
+default = []
