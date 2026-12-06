@@ -51,6 +51,9 @@ for mainnet:
   optional EIP-2612 permit so a public NOX balance is shielded in one transaction. No relayer,
   lander or operator.
 - **The fee.** 0.3% of every deposit and withdrawal, none on a private transfer, quoted exactly.
+- **Withdrawals that do not undo the privacy.** A withdrawal that matches one of the owner's
+  deposits in amount or timing is split into common amounts and sent after random delays by
+  default; sending it at once takes an explicit tap ([22-withdrawals.md](docs/22-withdrawals.md)).
 - **Chain data alone.** The scanner rebuilds the tree, the wallet's payments and its own change
   notes from settled records and its keys.
 - **Proving time.** 4.08 s median for a 58 KB transfer proof on 4 cores of a 2.3 GHz Xeon cloud
