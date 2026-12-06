@@ -16,7 +16,9 @@ use std::time::Instant;
 #[uniffi::export]
 impl Wallet {
     /// Work out a swap of `amount` of `from` for `to` on `network`, allowing
-    /// `slippage_bps` below the quote, held for `confirm_public_send`.
+    /// `slippage_bps` below the quote, held for `confirm_public_send`. A
+    /// slippage above 5% needs `wide_slippage_confirmed`, the owner's
+    /// explicit yes on its own screen; above 15% is refused regardless.
     pub fn review_public_swap(
         &self,
         network: Network,
@@ -24,9 +26,10 @@ impl Wallet {
         to: Coin,
         amount: String,
         slippage_bps: u16,
+        wide_slippage_confirmed: bool,
     ) -> Result<PublicSwap, WalletError> {
         let amount = parse_units(&amount, from.decimals())?;
-        let swap = Swap { from, to, amount, slippage_bps };
+        let swap = Swap { from, to, amount, slippage_bps, wide_slippage_confirmed };
         let account = self.with(|s| s.evm().address())?;
         let sends = evm::nonce::recorded(&self.paths().account, network, &account);
         let tor = self.tor()?;
@@ -42,6 +45,12 @@ impl Wallet {
         *self.pending.lock().map_err(|_| NetError::Transport)? = Some(pending);
         Ok(view)
     }
+}
+
+/// The slippage a swap screen starts at: 0.5%, which the owner may change.
+#[uniffi::export]
+pub fn default_swap_slippage_bps() -> u16 {
+    crate::evm::swap::DEFAULT_SLIPPAGE_BPS
 }
 
 /// Whether swaps run on `network`: mainnet, where the pools are.

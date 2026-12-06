@@ -16,6 +16,6 @@ mod review;
 pub mod route;
 mod venue;
 
-pub use order::{Swap, SwapChecked, SwapReview};
+pub use order::{Swap, SwapChecked, SwapReview, DEFAULT_SLIPPAGE_BPS};
 pub use review::review_swap;
 pub use venue::{Pair, Venue, MAINNET};

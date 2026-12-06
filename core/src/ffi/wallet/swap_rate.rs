@@ -59,6 +59,7 @@ mod tests {
             to: Coin::Nox,
             amount: 1_000_000_000_000_000,
             slippage_bps: 50,
+            wide_slippage_confirmed: false,
         };
         assert_eq!(rate(&swap, 823_180_985_747_139_496_380), "1 ETH = 823,180.98 NOX");
         let usdc = Swap { to: Coin::Usdc, ..swap };

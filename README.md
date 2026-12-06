@@ -386,8 +386,16 @@ worked out in full by the core first: the
 balance, the nonce, the fees, a simulation as the sender, and for NOX the token state read from
 two servers that must agree. The review is held for 90 s and bound to the account it was made
 for. Every batch starts with `eth_chainId`, and the chain id is checked again just before
-signing. The tip is capped at 5 gwei and the fee at 1,000 gwei. A swap allows at most 5%
-slippage and is refused above 15% price impact.
+signing. The tip is capped at 5 gwei and the fee at 1,000 gwei.
+
+**Public trades.** Every public NOX trade is protected against front-running and sandwiches by
+default. On mainnet a signed swap goes only to the private relays above, never to the public
+mempool; there is no public-mempool path to opt into. A swap starts at 0.5% slippage
+(`default_swap_slippage_bps`), which the owner may change: above 5% it is refused until the owner
+confirms that slippage explicitly, and above 15% it is refused regardless. Every swap carries a
+deadline 20 minutes after the latest block, so a held transaction cannot be mined late at a stale
+price, and it is refused above 15% price impact. Shielded sends are private already and carry no
+slippage.
 
 **Addresses.** Each one below was read from the chain before it was written here.
 

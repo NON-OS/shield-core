@@ -111,7 +111,8 @@ fn a_holders_swaps_are_quoted_simulated_and_approved_exactly() {
         (Coin::Nox, Coin::Eth, 1_000 * 1_000_000_000_000_000_000),
     ];
     for (a, b, amount) in cases {
-        let swap = Swap { from: a, to: b, amount, slippage_bps: 50 };
+        let swap =
+            Swap { from: a, to: b, amount, slippage_bps: 50, wide_slippage_confirmed: false };
         match review_swap(&tor, Network::Mainnet, &from, &swap, &[]).expect("swap over tor") {
             SwapChecked::Refused(why) => println!("{a:?} to {b:?}: refused: {why}"),
             SwapChecked::Ready(r) => println!(

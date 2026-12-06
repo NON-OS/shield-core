@@ -3,14 +3,20 @@
 use crate::evm::tx::Eip1559;
 use crate::net::asset::Coin;
 
+/// The slippage a swap allows unless its owner changes it: 0.5%.
+pub const DEFAULT_SLIPPAGE_BPS: u16 = 50;
+
 /// Swap `amount` base units of `from` for `to`, accepting at most
-/// `slippage_bps` less than the quote.
+/// `slippage_bps` less than the quote. `wide_slippage_confirmed` is the
+/// owner's explicit yes to a slippage above 5%; without it such a swap is
+/// refused.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Swap {
     pub from: Coin,
     pub to: Coin,
     pub amount: u128,
     pub slippage_bps: u16,
+    pub wide_slippage_confirmed: bool,
 }
 
 /// A swap ready to sign, or the approval it needs first.
