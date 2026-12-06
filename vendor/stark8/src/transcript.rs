@@ -129,6 +129,9 @@ impl Transcript {
 
     /// Search the smallest nonce for a `bits`-bit grind, absorb it, return it.
     pub fn grind(&mut self, bits: u32) -> u64 {
+        #[cfg(feature = "std")]
+        let nonce = crate::grind::smallest(|n| self.pow_ok(n, bits));
+        #[cfg(not(feature = "std"))]
         let nonce = (0u64..).find(|&n| self.pow_ok(n, bits)).unwrap_or(0);
         self.absorb(&nonce.to_be_bytes());
         nonce

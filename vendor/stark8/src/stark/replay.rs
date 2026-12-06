@@ -68,9 +68,10 @@ fn walk<H: Hash, A: Air>(
     t.absorb_fp3(&proof.trace_gz);
     t.absorb_fp3(&proof.comp_z);
     t.check_grind(proof.deep_nonce, p.deep_grind);
-    for _ in 0..2 * air.width() + d.chunks {
+    for _ in 1..super::deep::count(air.width(), d.chunks) {
         rec("gamma", &words(t.draw_fp3()));
     }
+    rec("delta", &words(t.draw_fp3()));
     for (root, &nonce) in proof.fri.roots.iter().zip(&proof.fri.commit_nonces) {
         t.absorb_digest(root);
         t.check_grind(nonce, p.commit_grind);

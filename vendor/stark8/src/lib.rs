@@ -17,6 +17,9 @@ pub mod field;
 pub mod fp;
 pub mod fp3;
 pub mod fri;
+#[cfg(feature = "std")]
+pub mod grind;
+pub mod par;
 pub mod hash;
 pub mod keccak;
 pub mod merkle;

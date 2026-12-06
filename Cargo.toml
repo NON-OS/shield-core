@@ -29,7 +29,7 @@ rayon = "=1.12.0"
 nonos_hd = { path = "vendor/nonos_hd" }
 nonos_seal = { path = "vendor/nonos_seal" }
 nox_verified = { path = "verified" }
-stark8 = { path = "vendor/stark8" }
+stark8 = { path = "vendor/stark8", features = ["parallel"] }
 air8 = { path = "vendor/air8" }
 hkdf = { version = "=0.12.4", default-features = false }
 sha2 = { version = "=0.10.9", default-features = false }

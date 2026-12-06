@@ -103,7 +103,7 @@ pub fn verify_with<H: Hash, A: Air>(air: &A, proof: &Proof, p: &Params) -> Resul
     if !t.check_grind(proof.deep_nonce, p.deep_grind) {
         return Err(Refusal::Grind);
     }
-    let gammas: Vec<Fp3> = (0..2 * w + d.chunks).map(|_| t.draw_fp3()).collect();
+    let gammas: Vec<Fp3> = (0..deep::count(w, d.chunks)).map(|_| t.draw_fp3()).collect();
     let fri_p = p.fri(&d);
     let layer0 =
         crate::fri::verify_with::<H>(&proof.fri, SHIFT, &fri_p, &mut t).map_err(Refusal::Fri)?;

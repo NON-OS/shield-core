@@ -22,7 +22,7 @@ pub struct Boundary {
     pub value: Fp,
 }
 
-pub trait Air {
+pub trait Air: Sync {
     /// The number of trace columns.
     fn width(&self) -> usize;
     /// log2 of the number of rows.

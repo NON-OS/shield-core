@@ -53,7 +53,10 @@ for mainnet:
 - **The fee.** 0.3% of every deposit and withdrawal, none on a private transfer, quoted exactly.
 - **Chain data alone.** The scanner rebuilds the tree, the wallet's payments and its own change
   notes from settled records and its keys.
-- **Proving time.** 6.26 s median for a 64 KB transfer proof on one core of a 2.3 GHz Xeon.
+- **Proving time.** 4.08 s median for a 58 KB transfer proof on 4 cores of a 2.3 GHz Xeon cloud
+  VM, and 6.54 s on one (nine runs each, `NONOS_PROVER_THREADS`; the grinds make single runs vary
+  from 1.9 s to 5.9 s on 4 cores). The prover uses every core by default, with the same bytes at
+  any thread count. Laptop and phone figures are not measured yet.
 
 Every format is held byte for byte to the pool's pinned vectors (`spec/v3`).
 

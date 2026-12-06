@@ -20,3 +20,8 @@ p3-symmetric = "=0.8.0"
 
 [features]
 default = []
+# The prover on every core: grinds (stark8::grind), commitments, quotient,
+# DEEP and Merkle levels (stark8::par). The same bytes at any thread count.
+# Off for the no_std builds; `parallel` names the same feature.
+std = []
+parallel = ["std"]

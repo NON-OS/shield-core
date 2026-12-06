@@ -71,7 +71,18 @@ impl Tree {
         let log_n = leaves.len().trailing_zeros();
         let mut levels = alloc::vec![leaves];
         for b in level_bits(log_n, log_arity) {
-            let up = levels[levels.len() - 1].chunks(1 << b).map(node).collect();
+            // A level's parents in blocks of 4096, the blocks in parallel
+            // (`crate::par`); the digests are the same in any order.
+            let prev = &levels[levels.len() - 1];
+            let (w, m) = (1usize << b, prev.len() >> b);
+            let up: Vec<Digest> = crate::par::map(m.div_ceil(4096), |i| {
+                (i * 4096..((i + 1) * 4096).min(m))
+                    .map(|p| node(&prev[p * w..(p + 1) * w]))
+                    .collect::<Vec<_>>()
+            })
+            .into_iter()
+            .flatten()
+            .collect();
             levels.push(up);
         }
         Tree {

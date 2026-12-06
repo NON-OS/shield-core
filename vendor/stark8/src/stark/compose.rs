@@ -51,13 +51,14 @@ pub fn quotient<A: Air>(
     let per = super::periodic::coeffs(&air.periodic());
     let bounds = air.boundaries();
     let rows: Vec<Fp> = bounds.iter().map(|b| d.g().pow(b.row as u64)).collect();
-    let (nc, mut h) = (air.constraints(), vec![Fp3::ZERO; n * e]);
+    let nc = air.constraints();
     let (sets, rc) = (air.row_sets(), air.row_constraints());
     let nb = nc + rc.len();
-    let mut out = vec![Fp::ZERO; nc];
-    let mut rout = vec![Fp::ZERO; rc.len()];
-    let mut sigma = SHIFT;
-    for j in 0..e {
+    // Each coset on its own, in parallel (`crate::par`).
+    let cosets = crate::par::map(e, |j| {
+        let sigma = SHIFT * w_e.pow(j as u64);
+        let mut out = vec![Fp::ZERO; nc];
+        let mut rout = vec![Fp::ZERO; rc.len()];
         let cols: Vec<Vec<Fp>> = trace.iter().map(|c| coset_evals(c, sigma, n)).collect();
         let per_c = super::periodic::on_coset(&per, sigma, n);
         let mut pv = vec![Fp::ZERO; per.len()];
@@ -83,6 +84,7 @@ pub fn quotient<A: Air>(
             })
             .collect();
         let (mut cur, mut nxt) = (vec![Fp::ZERO; trace.len()], vec![Fp::ZERO; trace.len()]);
+        let mut hj = Vec::with_capacity(n);
         for k in 0..n {
             for (c, col) in cols.iter().enumerate() {
                 cur[c] = col[k];
@@ -106,9 +108,15 @@ pub fn quotient<A: Air>(
             for (bi, b) in bounds.iter().enumerate() {
                 acc = acc + alpha[nb + bi].scale((cur[b.column] - b.value) * binv[bi][k]);
             }
-            h[j + e * k] = acc;
+            hj.push(acc);
         }
-        sigma = sigma * w_e;
+        hj
+    });
+    let mut h = vec![Fp3::ZERO; n * e];
+    for (j, vals) in cosets.into_iter().enumerate() {
+        for (k, v) in vals.into_iter().enumerate() {
+            h[j + e * k] = v;
+        }
     }
     let mut parts: [Vec<Fp>; 3] = core::array::from_fn(|c| h.iter().map(|v| v.c[c]).collect());
     for p in parts.iter_mut() {

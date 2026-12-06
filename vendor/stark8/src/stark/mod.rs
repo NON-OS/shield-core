@@ -2,8 +2,8 @@
 
 //! The format 8 STARK: commit the trace, batch the constraints by powers of α
 //! into a composition split into chunks, commit the chunks, draw z, absorb the
-//! claims at z and gz, grind, draw independent DEEP coefficients, and run FRI
-//! on the DEEP polynomial over L.
+//! claims at z and gz, grind, draw the DEEP coefficients (γ a column, shared by
+//! z and gz, γ'' a chunk, then δ), and run FRI on the DEEP polynomial over L.
 
 pub mod caps;
 mod compose;

@@ -91,7 +91,7 @@ pub fn prove_with<H: Hash, A: Air>(
     t.absorb_fp3(&trace_gz);
     t.absorb_fp3(&comp_z);
     let deep_nonce = t.grind(p.deep_grind);
-    let gammas: Vec<Fp3> = (0..2 * air.width() + d.chunks)
+    let gammas: Vec<Fp3> = (0..deep::count(air.width(), d.chunks))
         .map(|_| t.draw_fp3())
         .collect();
     let claims = deep::Claims {

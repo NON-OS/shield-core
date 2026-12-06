@@ -33,7 +33,7 @@ pub const T1: Params = Params {
     query_grind: 24,
     commit_grind: 20,
     deep_grind: 20,
-    final_log: 3,
+    final_log: 6,
     log_arity: 1,
 };
 

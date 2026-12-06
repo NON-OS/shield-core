@@ -33,19 +33,25 @@ pub fn commit<H: crate::hash::Hash>(
 ) -> Tree {
     let (n, b) = (d.n(), 1usize << d.log_blowup);
     let w_l = Fp::root_of_unity(d.log_l());
-    let mut leaves = vec![[0u8; 32]; n * b];
-    let mut row = vec![Fp::ZERO; cols.len()];
-    let mut shift = SHIFT;
-    for j in 0..b {
+    // Each coset's leaves on its own, in parallel (`crate::par`).
+    let cosets = crate::par::map(b, |j| {
+        let shift = SHIFT * w_l.pow(j as u64);
         let evals: Vec<Vec<Fp>> = cols.iter().map(|c| coset_evals(c, shift, n)).collect();
-        for k in 0..n {
-            for (r, e) in row.iter_mut().zip(&evals) {
-                *r = e[k];
-            }
-            let i = j + b * k;
-            leaves[i] = H::leaf(&salted(&salts.salt(tree, i), &row));
+        let mut row = vec![Fp::ZERO; cols.len()];
+        (0..n)
+            .map(|k| {
+                for (r, e) in row.iter_mut().zip(&evals) {
+                    *r = e[k];
+                }
+                H::leaf(&salted(&salts.salt(tree, j + b * k), &row))
+            })
+            .collect::<Vec<_>>()
+    });
+    let mut leaves = vec![[0u8; 32]; n * b];
+    for (j, c) in cosets.into_iter().enumerate() {
+        for (k, leaf) in c.into_iter().enumerate() {
+            leaves[j + b * k] = leaf;
         }
-        shift = shift * w_l;
     }
     Tree::new_with(leaves, log_arity, H::node)
 }
