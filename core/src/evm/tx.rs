@@ -52,7 +52,7 @@ impl Eip1559 {
     /// screen showed is the transaction sent.
     pub fn sign(&self, key: &SigningKey) -> Option<Signed> {
         let digest: [u8; 32] = Keccak256::digest(Self::typed(&self.fields())).into();
-        let (signature, recovery) = key.sign_prehash_recoverable(&digest).ok()?;
+        let (signature, recovery) = key.sign_prehash_recoverable(&digest);
         let (r, s) = signature.split_bytes();
         let mut items = self.fields();
         rlp::uint(&mut items, u128::from(recovery.is_y_odd()));

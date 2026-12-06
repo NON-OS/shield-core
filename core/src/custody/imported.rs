@@ -31,6 +31,6 @@ pub fn parse_key(text: &str) -> Result<Zeroizing<[u8; 32]>, CustodyError> {
         let pair = std::str::from_utf8(pair).map_err(|_| CustodyError::KeyShape)?;
         *slot = u8::from_str_radix(pair, 16).map_err(|_| CustodyError::KeyShape)?;
     }
-    k256::ecdsa::SigningKey::from_bytes(key.as_ref().into()).map_err(|_| CustodyError::KeyShape)?;
+    k256::ecdsa::SigningKey::from_slice(key.as_ref()).map_err(|_| CustodyError::KeyShape)?;
     Ok(key)
 }

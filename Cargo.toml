@@ -39,7 +39,7 @@ x25519-dalek = { version = "=2.0.1", default-features = false, features = ["stat
 x-wing = { version = "=0.1.0", default-features = false, features = ["zeroize"] }
 chacha20poly1305 = { version = "=0.11.0", default-features = false }
 sha3 = { version = "=0.12.0", default-features = false }
-k256 = { version = "=0.13.4", default-features = false, features = ["arithmetic", "ecdsa"] }
+k256 = { version = "=0.14.0", default-features = false, features = ["arithmetic", "ecdsa"] }
 arti-client = { version = "=0.46.0", default-features = false, features = ["tokio", "rustls", "compression", "onion-service-client", "vanguards", "static-sqlite", "memquota"] }
 tor-rtcompat = { version = "=0.46.0", default-features = false, features = ["tokio", "rustls"] }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "io-util", "time"] }

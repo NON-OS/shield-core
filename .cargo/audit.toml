@@ -15,12 +15,15 @@ ignore = [
     # on the phones' ARM; x25519 is unaffected.
     # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2026-0620",
-    # crypto-bigint 0.5 under k256 0.13: a local observer timing the device's
-    # own signing; the fix is the k256 0.14 update, tracked as its own change.
-    # Review by 2027-01-15 (docs/21-advisories.md).
-    "RUSTSEC-2026-0387",
     # libsqlite3-sys under Arti's directory cache: needs a crafted file pair
     # inside the app's private storage; fixed with Arti on rusqlite 0.41.
     # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2026-0459",
+    # crypto-bigint 0.5 is in Cargo.lock only as an optional dependency of the
+    # p256, p384 and p521 features of Arti's ssh-key fork, which no build
+    # enables: `cargo tree -i crypto-bigint@0.5.5 --target all` prints nothing,
+    # and cargo deny, which reads the built graph, passes without this entry.
+    # The signer is on k256 0.14.
+    # Review by 2027-03-06 (docs/21-advisories.md).
+    "RUSTSEC-2026-0387",
 ]
