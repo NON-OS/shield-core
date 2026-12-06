@@ -19,6 +19,21 @@ ignore = [
     # paste is a compile-time proc-macro under fs-mistrust (pwd-grp). Unmaintained,
     # and it runs only in the compiler: nothing of it is in the shipped binary.
     { id = "RUSTSEC-2024-0436", reason = "compile-time proc-macro only, not in the binary" },
+    # curve25519-dalek 4.1.3, through x25519-dalek and Arti's tor-llcrypto, which require ^4:
+    # the bug is in the AVX-512 backend only, which stable Rust never selects (it needs the
+    # nightly simd backend), and the phones are ARM. x25519 scalar multiplication is
+    # unaffected by the advisory's own account.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; never built on stable Rust or ARM" },
+    # crypto-bigint 0.5.5, through k256 0.13's elliptic-curve, which requires ^0.5: timing
+    # variability in constant-time operations, exploitable by an observer timing the
+    # device's own signing. The fix is k256 0.14, a major update of the account signer,
+    # tracked as its own change.
+    { id = "RUSTSEC-2026-0387", reason = "needs k256 0.14; a local timing observer of the device's signing" },
+    # libsqlite3-sys 0.37, through Arti's directory cache (rusqlite 0.39 requires ^0.37): a
+    # crafted database and write-ahead-log pair in the app's private storage can return stale
+    # memory. Reaching that storage is already a compromise of the device. The fix arrives
+    # with the Arti release on rusqlite 0.41.
+    { id = "RUSTSEC-2026-0459", reason = "needs a crafted file pair inside the app's private storage" },
 ]
 
 [licenses]

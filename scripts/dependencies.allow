@@ -2,6 +2,7 @@ adler2
 aead
 aes
 aho-corasick
+air8
 amplify
 amplify_derive
 amplify_num
@@ -348,6 +349,7 @@ ssh-cipher-fork-arti
 ssh-encoding-fork-arti
 ssh-key-fork-arti
 stable_deref_trait
+stark8
 stark_proofs
 static_assertions
 strsim
