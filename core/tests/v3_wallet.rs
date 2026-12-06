@@ -119,3 +119,59 @@ fn a_record_out_of_order_is_refused() {
     read(&mut view, &r0, &alice.sk, &alice.dk).unwrap();
     assert!(read(&mut view, &r0, &alice.sk, &alice.dk).is_none());
 }
+
+#[test]
+fn records_come_back_from_settle_calldata_only_when_they_match_the_event() {
+    use nox_shield_core::v3::chain::record_of;
+    use nox_shield_core::v3::permit::Permit;
+    use sha3::{Digest, Keccak256};
+    let alice = wallet(1);
+    let mut p = plan(&alice, &alice);
+    p.pay = 5;
+    p.amount_in = 5;
+    let (rec, _) = build(&p, &alice.view.tree).expect("deposit");
+    let logged: [u8; 32] = Keccak256::digest(&rec).into();
+    let plain = settle::calldata(&rec, &[9; 64000], &[0x70; 20]).unwrap();
+    assert_eq!(record_of(&plain, &logged), Some(rec.clone()));
+    let permit = Permit { deadline: 1 << 40, v: 27, r: [1; 32], s: [2; 32] };
+    let with = settle::calldata_with_permit(&rec, &[9; 64000], &[0x70; 20], &permit).unwrap();
+    assert_eq!(record_of(&with, &logged), Some(rec.clone()));
+    assert_eq!(record_of(&plain, &[0; 32]), None);
+    let mut other = plain.clone();
+    other[0] ^= 1;
+    assert_eq!(record_of(&other, &logged), None);
+}
+
+#[test]
+fn notes_are_chosen_to_pay_and_the_change_returns() {
+    use nox_shield_core::v3::select::choose;
+    let mut alice = wallet(1);
+    let mut bob = wallet(2);
+    for v in [400u64, 250] {
+        let mut p = plan(&alice, &alice);
+        p.pay = v;
+        p.amount_in = v;
+        let (r, _) = build(&p, &alice.view.tree).expect("deposit");
+        settle_all(&r, &mut [&mut alice, &mut bob]);
+    }
+    assert!(choose(&alice.view.unspent(), 1, 10).is_none(), "no NOX notes");
+    assert!(choose(&alice.view.unspent(), 0, 651).is_none(), "more than both");
+    let c = choose(&alice.view.unspent(), 0, 600).expect("two ETH notes");
+    assert_eq!(c.change, [50, 0]);
+    let mut p = plan(&alice, &bob);
+    p.inputs = c.inputs;
+    p.pay = 600;
+    p.change = c.change;
+    let (r, _) = build(&p, &alice.view.tree).expect("payment from two notes");
+    settle_all(&r, &mut [&mut alice, &mut bob]);
+    assert_eq!(values(&alice), vec![(50, 9)]);
+    assert_eq!(values(&bob), vec![(600, 8)]);
+}
+
+#[test]
+fn a_send_is_private_unless_the_owner_chooses_public() {
+    use nox_shield_core::v3::route::{default_send_route, send_route_label, SendRoute};
+    assert_eq!(default_send_route(), SendRoute::Private);
+    assert!(send_route_label(SendRoute::Private).starts_with("Private"));
+    assert!(send_route_label(SendRoute::Public).starts_with("Public"));
+}

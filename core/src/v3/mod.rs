@@ -7,13 +7,16 @@
 //! AIR, the sender's outgoing seal and change blindings, and the 0.3% protocol fee.
 //! Every function here is held byte for byte to the pool's pinned vectors in `spec/v3`.
 
+pub mod chain;
 pub mod fee;
 pub mod hashes;
 pub mod payment;
 pub mod permit;
 pub mod record;
+pub mod route;
 pub mod scan;
 pub mod seal;
+pub mod select;
 pub mod settle;
 pub mod transfer;
 pub mod tree;
