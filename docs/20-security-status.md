@@ -141,5 +141,8 @@ for s in scripts/check-*.sh; do "$s"; done
 cargo deny check && cargo audit
 ```
 
+The advisories the dependency gate accepts, why, and the date each is reviewed again are in
+[21-advisories.md](21-advisories.md).
+
 The profile runs twice: the first proves from nothing and keeps the periodic cache, and the second
 proves from it and prints each phase.

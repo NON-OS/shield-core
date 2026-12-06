@@ -5,17 +5,22 @@ ignore = [
     # rsa, the Marvin timing attack: it recovers a private key from decryption
     # timings. Tor uses RSA only to verify relay signatures with public keys;
     # no RSA private key exists in this wallet.
+    # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2023-0071",
     # paste is unmaintained: a compile time macro inside Arti, with no runtime
     # code and no fixed replacement upstream yet.
+    # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2024-0436",
     # curve25519-dalek, the AVX-512 backend only: never built on stable Rust or
     # on the phones' ARM; x25519 is unaffected.
+    # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2026-0620",
     # crypto-bigint 0.5 under k256 0.13: a local observer timing the device's
     # own signing; the fix is the k256 0.14 update, tracked as its own change.
+    # Review by 2027-01-15 (docs/21-advisories.md).
     "RUSTSEC-2026-0387",
     # libsqlite3-sys under Arti's directory cache: needs a crafted file pair
     # inside the app's private storage; fixed with Arti on rusqlite 0.41.
+    # Review by 2027-03-06 (docs/21-advisories.md).
     "RUSTSEC-2026-0459",
 ]

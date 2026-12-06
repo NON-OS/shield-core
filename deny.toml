@@ -15,25 +15,25 @@ ignore = [
     # ssh-key). A Tor client uses RSA only to verify relay signatures with public
     # keys; this wallet never creates, loads or decrypts with an RSA private key,
     # so there is no oracle to time. No fixed rsa release exists upstream.
-    { id = "RUSTSEC-2023-0071", reason = "no RSA private-key operation in a Tor client; verification only" },
+    { id = "RUSTSEC-2023-0071", reason = "no RSA private-key operation in a Tor client; verification only; review by 2027-03-06" },
     # paste is a compile-time proc-macro under fs-mistrust (pwd-grp). Unmaintained,
     # and it runs only in the compiler: nothing of it is in the shipped binary.
-    { id = "RUSTSEC-2024-0436", reason = "compile-time proc-macro only, not in the binary" },
+    { id = "RUSTSEC-2024-0436", reason = "compile-time proc-macro only, not in the binary; review by 2027-03-06" },
     # curve25519-dalek 4.1.3, through x25519-dalek and Arti's tor-llcrypto, which require ^4:
     # the bug is in the AVX-512 backend only, which stable Rust never selects (it needs the
     # nightly simd backend), and the phones are ARM. x25519 scalar multiplication is
     # unaffected by the advisory's own account.
-    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; never built on stable Rust or ARM" },
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; never built on stable Rust or ARM; review by 2027-03-06" },
     # crypto-bigint 0.5.5, through k256 0.13's elliptic-curve, which requires ^0.5: timing
     # variability in constant-time operations, exploitable by an observer timing the
     # device's own signing. The fix is k256 0.14, a major update of the account signer,
     # tracked as its own change.
-    { id = "RUSTSEC-2026-0387", reason = "needs k256 0.14; a local timing observer of the device's signing" },
+    { id = "RUSTSEC-2026-0387", reason = "needs k256 0.14; a local timing observer of the device's signing; review by 2027-01-15" },
     # libsqlite3-sys 0.37, through Arti's directory cache (rusqlite 0.39 requires ^0.37): a
     # crafted database and write-ahead-log pair in the app's private storage can return stale
     # memory. Reaching that storage is already a compromise of the device. The fix arrives
     # with the Arti release on rusqlite 0.41.
-    { id = "RUSTSEC-2026-0459", reason = "needs a crafted file pair inside the app's private storage" },
+    { id = "RUSTSEC-2026-0459", reason = "needs a crafted file pair inside the app's private storage; review by 2027-03-06" },
 ]
 
 [licenses]
