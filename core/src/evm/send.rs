@@ -11,7 +11,7 @@ use super::rpc::{ask, ask_via, Call};
 use super::tx::Eip1559;
 use crate::error::NetError;
 use crate::net::rpc::{after, quoted};
-use crate::net::tor::Tor;
+use crate::net::tor::{on_fresh_circuits, Tor};
 use k256::ecdsa::SigningKey;
 
 /// Where a sent transaction stands.
@@ -22,7 +22,17 @@ pub enum SendStatus {
     Failed,
 }
 
+/// Sign `tx` and send it, on circuits made for this send alone.
 pub fn broadcast(
+    tor: &Tor,
+    network: Network,
+    tx: &Eip1559,
+    key: &SigningKey,
+) -> Result<[u8; 32], NetError> {
+    on_fresh_circuits(|| broadcast_on(tor, network, tx, key))
+}
+
+fn broadcast_on(
     tor: &Tor,
     network: Network,
     tx: &Eip1559,

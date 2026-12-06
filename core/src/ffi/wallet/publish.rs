@@ -43,7 +43,10 @@ impl Wallet {
         }
         let body = crate::wallet::relay_body::body(dir)?;
         let tor = self.tor()?;
-        let (lander, handed) = relay::hand_first(&tor, ACTIVE.landers, ACTIVE.address, &body)?;
+        // A hand-off shares no circuit with the wallet's reads or any earlier hand-off.
+        let (lander, handed) = crate::net::tor::on_fresh_circuits(|| {
+            relay::hand_first(&tor, ACTIVE.landers, ACTIVE.address, &body)
+        })?;
         let (id, refusal) = match handed {
             Handed::Queued { id } => (Some(id), None),
             Handed::Refused { reason } => (prior.and_then(|p| p.id.clone()), Some(reason)),

@@ -3,7 +3,7 @@
 //! against rotation onto a hostile guard, and vanguards protect onion circuits.
 
 mod account;
-pub use account::as_account;
+pub use account::{as_account, on_fresh_circuits};
 mod connect;
 mod stream;
 mod tls;

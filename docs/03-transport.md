@@ -24,6 +24,11 @@ carries another:
 | `Sepolia` | every read and send of the public account on Sepolia, the reads of the rewards registry, and a link or a split deposit | `core/src/evm/network.rs`, `core/src/wallet/rewards/read.rs`, `core/src/evm/shield_batch.rs` |
 | `Relay` | the publication of a proof to the lander onion service, and its status | `core/src/net/relay`, `core/src/ffi/wallet/publish.rs` |
 
+Within a purpose, each account has its own circuits, and every submission (a signed transaction
+to the send relays, or a spend handed to the lander) gets circuits made for it alone: the exit
+that carries a submission has carried no read, scan or earlier submission of the wallet
+(`on_fresh_circuits` in `core/src/net/tor/account.rs`).
+
 Every connection is TLS end to end inside the circuit, through rustls with the Mozilla root store
 from `webpki-roots`, so the exit relay sees ciphertext. Host names are resolved at the exit, never on
 the phone. A connection, a read or a write that makes no progress for 30 s is abandoned and the next
