@@ -34,7 +34,12 @@ pub fn asset_id(asset: &[u8; 20]) -> u64 {
 
 /// A note's commitment, as the pool stores it.
 pub fn commit(pk: &[u64; 4], value: u64, asset: &[u8; 20], rho: &[u64; 4]) -> [u8; 32] {
-    to_word(&u4(&hash::cm(value, asset_id(asset), &fp4(pk), &fp4(rho))))
+    commit_id(pk, value, asset_id(asset), rho)
+}
+
+/// A note's commitment from its asset id (0 for ETH, 1 for the pool's token).
+pub fn commit_id(pk: &[u64; 4], value: u64, id: u64, rho: &[u64; 4]) -> [u8; 32] {
+    to_word(&u4(&hash::cm(value, id, &fp4(pk), &fp4(rho))))
 }
 
 /// The nullifier of the note `cm` at leaf `position` (4n + slot).

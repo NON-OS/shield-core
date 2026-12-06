@@ -132,6 +132,27 @@ pub(crate) fn seal_with(
 
 /// Read a blob as this payee's note, in the five steps and never out of order.
 pub fn open(blob: &[u8], dk: &DecapsulationKey, leaf: &[u8; 32], spend_pk: &[u64; 4]) -> Opened {
+    open_with(blob, dk, leaf, |opening| {
+        let plain = NotePlaintext {
+            value: opening.value,
+            asset_id: opening.asset_id,
+            blinding: opening.blinding,
+            spend_pk: *spend_pk,
+        };
+        let cm = commitment(&pool_hasher(), &plain.note());
+        wire_digest(&[cm[0].value(), cm[1].value(), cm[2].value(), cm[3].value()]) == *leaf
+    })
+}
+
+/// The same five steps with the last one, whether the opening recomputes to the leaf,
+/// given by the caller: the v3 pool's notes commit under another hash
+/// (`crate::v3::payment`).
+pub fn open_with(
+    blob: &[u8],
+    dk: &DecapsulationKey,
+    leaf: &[u8; 32],
+    recomputes: impl Fn(&Opening) -> bool,
+) -> Opened {
     // 1. A length or version this reader does not know is skipped, not guessed.
     if blob.len() != BLOB_LEN || blob.first() != Some(&VERSION) {
         return Opened::Skip;
@@ -180,14 +201,7 @@ pub fn open(blob: &[u8], dk: &DecapsulationKey, leaf: &[u8; 32], spend_pk: &[u64
         return Opened::Discard;
     }
     // 4 and 5. A blob that does not recompute to the leaf is not a note, whatever it says.
-    let plain = NotePlaintext {
-        value: opening.value,
-        asset_id: opening.asset_id,
-        blinding: opening.blinding,
-        spend_pk: *spend_pk,
-    };
-    let cm = commitment(&pool_hasher(), &plain.note());
-    if wire_digest(&[cm[0].value(), cm[1].value(), cm[2].value(), cm[3].value()]) != *leaf {
+    if !recomputes(&opening) {
         return Opened::Discard;
     }
     Opened::Note(opening)

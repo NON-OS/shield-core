@@ -11,7 +11,7 @@ mod plaintext_bytes;
 mod record;
 mod wire;
 mod wire_digest;
-mod xwing;
+pub mod xwing;
 #[cfg(test)]
 #[path = "xwing_test.rs"]
 mod xwing_test;

@@ -9,8 +9,11 @@
 
 pub mod fee;
 pub mod hashes;
+pub mod payment;
 pub mod record;
 pub mod seal;
+pub mod transfer;
+pub mod tree;
 
 /// Goldilocks: p = 2^64 - 2^32 + 1.
 pub const P: u64 = 0xFFFF_FFFF_0000_0001;
