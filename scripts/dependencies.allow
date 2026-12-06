@@ -267,6 +267,7 @@ postage
 potential_utf
 powerfmt
 ppv-lite86
+primefield
 primeorder
 priority-queue
 proc-macro-crate
@@ -487,6 +488,7 @@ windows_x86_64_gnullvm
 windows_x86_64_msvc
 winnow
 wit-bindgen
+wnaf
 writeable
 wyz
 x-wing
