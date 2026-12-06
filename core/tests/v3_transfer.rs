@@ -124,3 +124,25 @@ fn an_eth_transfer_balances_as_one_asset() {
     p.change = [0, 85];
     assert!(build(&p, &w.tree).is_ok());
 }
+
+#[test]
+fn a_deposit_with_two_dummy_inputs_proves() {
+    let w = world();
+    let dk = DecapsulationKey::from([0x21u8; 32]);
+    let ek = dk.encapsulation_key().clone();
+    let (_, own_pk) = hashes::keys(&w.sk);
+    let mut p = plan(&w, own_pk, &ek);
+    p.asset = [0; 20];
+    p.inputs = [None, None];
+    p.pay = 1000;
+    p.change = [0, 0];
+    p.fee = 0;
+    p.tip = 0;
+    p.amount_in = 1000;
+    p.counterparty = [0xa1; 20];
+    let (_, witness) = build(&p, &w.tree).expect("builds");
+    let proof = prove(&witness).expect("proves");
+    let air = TransferAir::new(&witness.words()).unwrap();
+    let back = decode_compact::<Keccak25, _>(&proof, &air, &T1).expect("decodes");
+    assert_eq!(verify_with::<Keccak25, _>(&air, &back, &T1), Ok(()));
+}

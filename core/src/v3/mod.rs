@@ -11,7 +11,9 @@ pub mod fee;
 pub mod hashes;
 pub mod payment;
 pub mod record;
+pub mod scan;
 pub mod seal;
+pub mod settle;
 pub mod transfer;
 pub mod tree;
 

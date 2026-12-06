@@ -195,7 +195,11 @@ pub fn build(p: &Plan, tree: &Tree) -> Result<(Vec<u8>, Witness), TransferError>
     for (l, w) in asset_limbs.iter_mut().zip(words.iter().skip(48)) {
         *l = Fp::new(*w);
     }
-    let bound = (0usize..11).chain(53..66).filter_map(|i| words.get(i).map(|&w| (i, w))).collect();
+    // The words the circuit only binds, and R_mem too when both inputs are dummies: no
+    // path then reads it, and the pool takes it from its ring.
+    let both_dummy = p.inputs.iter().all(Option::is_none);
+    let free = (0usize..11).chain(53..66).chain(if both_dummy { 15..19 } else { 0..0 });
+    let bound = free.filter_map(|i| words.get(i).map(|&w| (i, w))).collect();
     let outputs = [(p.to_pk, p.pay, rho0), (pk, p.change[0], rho1), (pk, p.change[1], rho2)]
         .map(|(o_pk, v, rho)| Output { pk: d(&o_pk), v, rho: d(&rho) });
     let inputs: [Input; 2] = inputs.try_into().map_err(|_| TransferError::Record)?;
