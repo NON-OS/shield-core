@@ -1,5 +1,13 @@
-// An example panics on a bad argument, so those lints are off here only.
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
+// An example panics on a bad argument and does plain arithmetic on its own constants,
+// so those lints are off here only.
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::integer_division
+)]
 
 //! Measures whether a v3 settlement's size depends on what it carries. It builds and proves
 //! transfers of different values, a deposit with two dummy inputs, and the same transfer
