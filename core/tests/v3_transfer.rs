@@ -58,7 +58,7 @@ fn plan<'a>(w: &World, to_pk: [u64; 4], ek: &'a x_wing::EncapsulationKey) -> Pla
         to_pk,
         to_ek: ek,
         change: [300, 285],
-        fee: 10,
+        relay: 10,
         tip: 5,
         amount_in: 0,
         amount_out: 0,
@@ -136,7 +136,7 @@ fn a_deposit_with_two_dummy_inputs_proves() {
     p.inputs = [None, None];
     p.pay = 1000;
     p.change = [0, 0];
-    p.fee = 0;
+    p.relay = 0;
     p.tip = 0;
     p.amount_in = 1000;
     p.counterparty = [0xa1; 20];

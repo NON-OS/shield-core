@@ -45,7 +45,7 @@ fn main() {
         to_pk,
         to_ek: &ek,
         change,
-        fee: 0,
+        relay: 0,
         tip: 0,
         amount_in,
         amount_out: 0,

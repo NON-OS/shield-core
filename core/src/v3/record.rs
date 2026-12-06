@@ -25,7 +25,7 @@ pub struct Record {
     pub new_root: [u8; 32],
     pub nf: [[u8; 32]; 2],
     pub cm: [[u8; 32]; 3],
-    pub fee: u64,
+    pub relay: u64,
     pub tip: u64,
     pub asset: [u8; 20],
     pub amount_in: u64,
@@ -90,7 +90,7 @@ impl Record {
             new_root: r.word()?,
             nf: [r.word()?, r.word()?],
             cm: [r.word()?, r.word()?, r.word()?],
-            fee: r.value()?,
+            relay: r.value()?,
             tip: r.value()?,
             asset: r.take()?,
             amount_in: r.value()?,
@@ -112,7 +112,7 @@ impl Record {
         for w in [&self.new_root, &self.nf[0], &self.nf[1], &self.cm[0], &self.cm[1], &self.cm[2]] {
             out.extend_from_slice(w);
         }
-        out.extend_from_slice(&self.fee.to_be_bytes());
+        out.extend_from_slice(&self.relay.to_be_bytes());
         out.extend_from_slice(&self.tip.to_be_bytes());
         out.extend_from_slice(&self.asset);
         out.extend_from_slice(&self.amount_in.to_be_bytes());
@@ -138,7 +138,7 @@ fn limbs32<const K: usize>(bytes: &[u8]) -> [u64; K] {
 }
 
 /// The 66 public words, in the pool's order: chain id, pool, payee, R_old, R_mem, R', n,
-/// nf0, nf1, cm0, cm1, cm2, fee, tip, amount in, amount out, asset, counterparty, and c,
+/// nf0, nf1, cm0, cm1, cm2, relay, tip, amount in, amount out, asset, counterparty, and c,
 /// the keccak256 of the ciphertext. Digests as four 64-bit limbs, addresses and c as
 /// 32-bit limbs, all low first.
 pub fn public_words(
@@ -161,7 +161,7 @@ pub fn public_words(
     for d in rec.nf.iter().chain(rec.cm.iter()) {
         w.extend(from_word(d));
     }
-    w.extend([rec.fee, rec.tip, rec.amount_in, rec.amount_out]);
+    w.extend([rec.relay, rec.tip, rec.amount_in, rec.amount_out]);
     w.extend(limbs32::<5>(&rec.asset));
     w.extend(limbs32::<5>(&rec.counterparty));
     w.extend(limbs32::<8>(c));

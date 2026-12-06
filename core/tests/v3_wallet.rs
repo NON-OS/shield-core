@@ -42,7 +42,7 @@ fn plan<'a>(from: &Wallet, to: &'a Wallet) -> Plan<'a> {
         to_pk: to.pk,
         to_ek: &to.ek,
         change: [0, 0],
-        fee: 0,
+        relay: 0,
         tip: 0,
         amount_in: 0,
         amount_out: 0,

@@ -56,7 +56,7 @@ pub struct Plan<'a> {
     pub to_pk: [u64; 4],
     pub to_ek: &'a EncapsulationKey,
     pub change: [u64; 2],
-    pub fee: u64,
+    pub relay: u64,
     pub tip: u64,
     pub amount_in: u64,
     pub amount_out: u64,
@@ -100,11 +100,11 @@ fn d(x: &[u64; 4]) -> Digest {
 fn balanced(p: &Plan) -> bool {
     let v = |i: usize| p.inputs.get(i).copied().flatten().map_or(0u128, |h| u128::from(h.v));
     let [c1, c2] = p.change.map(u128::from);
-    let (pay, fee, tip) = (u128::from(p.pay), u128::from(p.fee), u128::from(p.tip));
+    let (pay, relay, tip) = (u128::from(p.pay), u128::from(p.relay), u128::from(p.tip));
     let (a_in, a_out) = (u128::from(p.amount_in), u128::from(p.amount_out));
     let lhs_a = v(0).checked_add(a_in);
     let rhs_a = pay.checked_add(c1).and_then(|x| x.checked_add(a_out));
-    let rhs_b = c2.checked_add(fee).and_then(|x| x.checked_add(tip));
+    let rhs_b = c2.checked_add(relay).and_then(|x| x.checked_add(tip));
     if asset_id(&p.asset) == 1 {
         lhs_a == rhs_a && Some(v(1)) == rhs_b
     } else {
@@ -172,7 +172,7 @@ pub fn build(p: &Plan, tree: &Tree) -> Result<(Vec<u8>, Witness), TransferError>
         new_root,
         nf: nfs,
         cm,
-        fee: p.fee,
+        relay: p.relay,
         tip: p.tip,
         asset: p.asset,
         amount_in: p.amount_in,
@@ -211,7 +211,8 @@ pub fn build(p: &Plan, tree: &Tree) -> Result<(Vec<u8>, Witness), TransferError>
         n,
         insert_siblings: tree.insert_siblings(),
         bound,
-        fee: p.fee,
+        // The AIR names the record's relay word `fee`.
+        fee: p.relay,
         tip: p.tip,
         amount_in: p.amount_in,
         amount_out: p.amount_out,
