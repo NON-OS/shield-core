@@ -39,6 +39,24 @@ Every value in it is read from Sepolia. It was drawn on the launch pool. A trans
 production pool takes the same path, with a fee from the policy of the pool, a registered
 association root, a wait after each deposit, a not-before time, and publication for anyone to land.
 
+## The v3 pool
+
+`core/src/v3` is the wallet's side of the v3 pool (NON-OS/L1-Shield, `contracts/vyper`), built
+for mainnet:
+
+- **One transparent STARK.** A transfer is proved on the device with the format 8 transfer AIR
+  (`vendor/stark8`, `vendor/air8`) and verified directly on chain. No wrap, no BN254, no pairing,
+  no trusted setup.
+- **One transaction from the user's own account.** `settle(record, proof, payee)`, with an
+  optional EIP-2612 permit so a public NOX balance is shielded in one transaction. No relayer,
+  lander or operator.
+- **The fee.** 0.3% of every deposit and withdrawal, none on a private transfer, quoted exactly.
+- **Chain data alone.** The scanner rebuilds the tree, the wallet's payments and its own change
+  notes from settled records and its keys.
+- **Proving time.** 6.26 s median for a 64 KB transfer proof on one core of a 2.3 GHz Xeon.
+
+Every format is held byte for byte to the pool's pinned vectors (`spec/v3`).
+
 ## How it fits together
 
 The system, one colour per actor. Every arrow that leaves a phone goes through Tor.

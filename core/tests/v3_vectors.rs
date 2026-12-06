@@ -151,3 +151,27 @@ fn the_fee_is_three_per_thousand_on_public_amounts_only() {
     }
     assert_eq!(fee::PRIVATE_TRANSFER_FEE, 0);
 }
+
+#[test]
+fn the_permit_digest_is_eip712s_for_the_live_token() {
+    use nox_shield_core::v3::permit::{digest, sign, Domain};
+    // The live NOX token's domain, read from its eip712Domain(): "NONOS", "1", chain 1.
+    let token: [u8; 20] = hex(&Value::from("0a26c80be4e060e688d7c23addb92cbb5d2c9eca"));
+    let d = Domain { name: "NONOS", version: "1", chain_id: 1, token };
+    let got = digest(&d, &[0x11; 20], &[0x22; 20], 1_003_000_000_000, 5, 1 << 40);
+    // eth_account's encode_typed_data for the same message.
+    let want: [u8; 32] =
+        hex(&Value::from("8dd596b8a6f5af21d35aa2c426a0a2ba083f4077a282a8960161c6b104ef18a4"));
+    assert_eq!(got, want);
+    let key = k256::ecdsa::SigningKey::from_bytes(&[7u8; 32].into()).unwrap();
+    let p = sign(&key, &got, 1 << 40).unwrap();
+    let mut sig = [0u8; 65];
+    sig[..32].copy_from_slice(&p.r);
+    sig[32..64].copy_from_slice(&p.s);
+    sig[64] = p.v;
+    assert!(nox_shield_core::wallet::rewards::signer(&got, &sig).is_some());
+    let call =
+        nox_shield_core::v3::settle::calldata_with_permit(&[1; 1506], &[2; 100], &[3; 20], &p)
+            .unwrap();
+    assert_eq!(call.len(), 4 + 7 * 32 + 32 + 1536 + 32 + 128);
+}

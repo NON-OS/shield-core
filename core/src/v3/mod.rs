@@ -10,6 +10,7 @@
 pub mod fee;
 pub mod hashes;
 pub mod payment;
+pub mod permit;
 pub mod record;
 pub mod scan;
 pub mod seal;
