@@ -31,6 +31,8 @@ fi
 # draws, for each v3 transfer, the payment's blinding (four field elements), a
 # seed for each dummy input's nullifier, and the 32 bytes of entropy the format 8
 # prover masks the proof with: each spent once, in the one proof it is drawn for.
+# v3/linkage.rs draws 8 bytes for the random delay offered before a withdrawal:
+# a wait the owner may accept, shown on screen, never sent or stored.
 callers=$(grep -rln "entropy::fill\|use crate::entropy\|use super::fill" core/src --include='*.rs' | sort)
 expected="core/src/custody/mnemonic.rs
 core/src/custody/vault/store.rs
@@ -39,6 +41,7 @@ core/src/notes/blinding.rs
 core/src/notes/cipher/seal.rs
 core/src/notes/xwing.rs
 core/src/prover/launch/entropy.rs
+core/src/v3/linkage.rs
 core/src/v3/transfer.rs
 core/src/wallet/watch/file.rs"
 if [ "$(echo "$callers" | sort)" != "$(echo "$expected" | sort)" ]; then

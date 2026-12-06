@@ -10,6 +10,7 @@
 pub mod chain;
 pub mod fee;
 pub mod hashes;
+pub mod linkage;
 pub mod payment;
 pub mod permit;
 pub mod record;
