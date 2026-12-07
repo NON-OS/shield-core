@@ -1,10 +1,10 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
-//! What the prover knows, and the public words it gives.
+//! What the prover knows, and the 80 public words it gives.
 
-use super::hash::{cm, id_of, nf, nf_dummy, nk, node, pk, Asset, Digest};
-use super::layout::{public, DEPTH, INSERT_DEPTH};
-pub use super::tree::{sparse, walk};
+use super::hash::{cm, nf, nf_dummy, nk, node, pk, tag, Asset, Digest, ETH};
+use super::layout::{public, DEPTH, INSERT_DEPTH, QUEUE, SUB_HEIGHT};
+pub use crate::shield::tree::{sparse, walk};
 use alloc::vec::Vec;
 use stark8::Fp;
 
@@ -13,18 +13,18 @@ use stark8::Fp;
 pub struct Input {
     pub dummy: bool,
     pub v: u64,
-    pub rho: Digest,
+    /// The owner tag's blinding: t = H_T(pk, r).
+    pub r: Digest,
     pub pos: u64,
     pub siblings: Vec<Digest>,
     pub seed: Digest,
 }
 
-/// An output: its holder tag, value and blinding.
+/// An output: its owner's tag and its value.
 #[derive(Clone, Copy, Debug)]
 pub struct Output {
-    pub pk: Digest,
+    pub t: Digest,
     pub v: u64,
-    pub rho: Digest,
 }
 
 #[derive(Clone, Debug)]
@@ -33,11 +33,12 @@ pub struct Witness {
     pub asset: Asset,
     pub inputs: [Input; 2],
     pub outputs: [Output; 3],
-    /// The insert's index (a 4-leaf subtree) and the 30 siblings above it.
+    /// The inserted subtree's index and the 29 siblings above it.
     pub n: u64,
     pub insert_siblings: Vec<Digest>,
-    /// The public words the circuit only binds: chain, pool, payee,
-    /// counterparty, the ciphertext's hash (their offsets set from these).
+    /// The queue leaves the pool hands this transfer, zero past its count.
+    pub queue: [Digest; QUEUE],
+    /// The public words the circuit only binds (their offsets set here).
     pub bound: Vec<(usize, u64)>,
     pub fee: u64,
     pub tip: u64,
@@ -50,16 +51,28 @@ impl Witness {
         nk(&self.sk)
     }
 
-    /// Input i's commitment: in the transfer asset for input 0, ETH for 1.
+    /// The asset of input or output slot `transfer`: the transfer asset's
+    /// for input 0 and outputs 0 and 1, ETH's otherwise.
+    fn asset_of(&self, transfer: bool) -> Asset {
+        if transfer {
+            self.asset
+        } else {
+            ETH
+        }
+    }
+
+    /// Input i's owner tag, under the spender's key.
+    pub fn tag_in(&self, i: usize) -> Digest {
+        tag(&pk(&self.nk()), &self.inputs[i].r)
+    }
+
     pub fn cm_in(&self, i: usize) -> Digest {
-        let id = if i == 0 { id_of(&self.asset) } else { 0 };
-        cm(self.inputs[i].v, id, &pk(&self.nk()), &self.inputs[i].rho)
+        cm(&self.tag_in(i), self.inputs[i].v, &self.asset_of(i == 0))
     }
 
     pub fn cm_out(&self, j: usize) -> Digest {
         let o = &self.outputs[j];
-        let id = if j < 2 { id_of(&self.asset) } else { 0 };
-        cm(o.v, id, &o.pk, &o.rho)
+        cm(&o.t, o.v, &self.asset_of(j < 2))
     }
 
     pub fn nf(&self, i: usize) -> Digest {
@@ -71,20 +84,20 @@ impl Witness {
         }
     }
 
-    /// The subtree [cm0, cm1, cm2, 0]'s root.
+    /// The subtree [q0, q1, q2, q3, o0, o1, o2, 0]'s root.
     pub fn subtree(&self) -> Digest {
-        let z = [Fp::ZERO; 4];
-        node(
-            &node(&self.cm_out(0), &self.cm_out(1)),
-            &node(&self.cm_out(2), &z),
-        )
+        let q = &self.queue;
+        let o = |j| self.cm_out(j);
+        let left = node(&node(&q[0], &q[1]), &node(&q[2], &q[3]));
+        let right = node(&node(&o(0), &o(1)), &node(&o(2), &[Fp::ZERO; 4]));
+        node(&left, &right)
     }
 
-    /// The 66 public words this witness proves, R_mem from input 0 (or 1
+    /// The 80 public words this witness proves, R_mem from input 0 (or 1
     /// when 0 is a dummy).
     pub fn words(&self) -> Vec<u64> {
         let mut w = alloc::vec![0u64; public::WORDS];
-        let mut put = |at: usize, d: &Digest| {
+        let mut put = |at: usize, d: &[Fp]| {
             d.iter()
                 .enumerate()
                 .for_each(|(i, x)| w[at + i] = x.value());
@@ -95,7 +108,7 @@ impl Witness {
             public::R_MEM,
             &walk(self.cm_in(real), x.pos, &x.siblings[..DEPTH]),
         );
-        let empty = stark8::poseidon2::zeros(2)[2];
+        let empty = stark8::poseidon2::zeros(SUB_HEIGHT)[SUB_HEIGHT];
         let sib = &self.insert_siblings[..INSERT_DEPTH];
         put(public::R_OLD, &walk(empty, self.n, sib));
         put(public::R_NEW, &walk(self.subtree(), self.n, sib));
@@ -105,11 +118,10 @@ impl Witness {
         for j in 0..3 {
             put(public::CM[j], &self.cm_out(j));
         }
-        put(
-            public::ASSET,
-            &[self.asset[0], self.asset[1], self.asset[2], self.asset[3]],
-        );
-        w[public::ASSET + 4] = self.asset[4].value();
+        for (j, q) in self.queue.iter().enumerate() {
+            put(public::Q[j], q);
+        }
+        put(public::ASSET, &self.asset);
         w[public::N] = self.n;
         w[public::FEE] = self.fee;
         w[public::TIP] = self.tip;

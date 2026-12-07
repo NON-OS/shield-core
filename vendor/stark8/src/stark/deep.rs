@@ -7,7 +7,7 @@
 //!        + δ Σ_c γ_c (t_c(x) - t_c(gz)) / (x - gz),
 //!
 //! a line in δ through two γ-batches; its soundness, two lines' error
-//! after the DEEP grind instead of one, is docs/27-deep-delta.md.
+//! after the DEEP grind instead of one, is docs/03-soundness.md, section 3.4.
 //!
 //! of degree below n exactly when every claimed value at z and gz is right,
 //! plus the committed mask G (`zk`), which is of degree below n itself and

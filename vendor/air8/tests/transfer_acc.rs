@@ -4,8 +4,6 @@
 //! For each lane and each row r of that window, raising the accumulator
 //! from r through the reading row breaks some constraint of the trace.
 
-mod common;
-
 use air8::shield::air::TransferAir;
 use air8::shield::layout::{input_row, ACC, DEPTH, NF_BLOCK, PATH_BLOCK};
 use air8::shield::trace::trace;
@@ -37,7 +35,7 @@ fn holds(air: &TransferAir, t: &[Vec<Fp>]) -> bool {
 
 #[test]
 fn the_position_is_held_from_the_last_level_to_the_nullifier() {
-    let w = common::witness();
+    let w = air8::shield::fixture::example();
     let air = TransferAir::new(&w.words()).unwrap();
     let honest = trace(&w);
     assert!(holds(&air, &honest));

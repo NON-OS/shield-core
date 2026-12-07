@@ -4,7 +4,7 @@
 //!
 //!     emit_transfer8 <out-dir>
 //!
-//! Writes `proof.bin`, `words.json` (the 66 public words) and `kat.txt`
+//! Writes `proof.bin`, `words.json` (the 80 public words) and `kat.txt`
 //! (every challenge drawn), and a manifest with the proof's size and hash.
 
 use air8::shield::{air::TransferAir, fixture::example, trace::trace};
@@ -31,7 +31,7 @@ fn main() {
         .map(|b| format!("{b:02x}"))
         .collect();
     let manifest = format!(
-        "# Format 8 transfer, pinned proof\n\nThe example transfer (`air8::shield::fixture`), proved at the format 8 set (`spec/format8/params.txt`) from the entropy `fixture transfer`. `words.json` holds its 66 public words, `kat.txt` every challenge its transcript draws. The reference verifier (`ref/`) must accept the proof and reproduce every draw.\n\n| bytes | keccak256 |\n|---|---|\n| {} | `{hex}` |\n",
+        "# Format 8 transfer, pinned proof\n\nThe example transfer (`air8::shield::fixture`), proved at the format 8 set (`spec/format8/params.txt`) from the entropy `fixture transfer`. `words.json` holds its 80 public words, `kat.txt` every challenge its transcript draws. The reference verifier (`ref/`) must accept the proof and reproduce every draw.\n\n| bytes | keccak256 |\n|---|---|\n| {} | `{hex}` |\n",
         bytes.len()
     );
     std::fs::create_dir_all(&out)

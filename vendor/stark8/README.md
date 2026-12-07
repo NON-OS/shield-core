@@ -16,8 +16,9 @@ and a bootloader.
 | `par.rs` | the prover's data parallelism |
 | `air.rs` | the `Air` trait every statement implements |
 
-The protocol is [docs/20](../docs/20-format8.md); its soundness is 100.39 summed bits at the format 8
-caps (`stark_params`), and its DEEP batch is [docs/27](../docs/27-deep-delta.md).
+The protocol is [docs/01](../docs/01-protocol.md); its soundness is 100.39 summed bits at the format 8
+caps (`stark_params`) and 100.69 at T1, and its DEEP batch's assumption is [docs/03](../docs/03-soundness.md)
+section 3.4.
 
 ## Features
 

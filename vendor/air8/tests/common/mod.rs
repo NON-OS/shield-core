@@ -1,9 +1,9 @@
 // NONOS Operating System (AGPL-3.0-or-later)
-//! The transfer tests' witness: two notes of a sparse tree at positions 5
+//! The v3 transfer tests' witness: two notes of a sparse tree at positions 5
 //! and 9, three outputs, the insert at subtree 3.
 
-use air8::shield::hash::{node, Digest};
-use air8::shield::witness::{sparse, Input, Output, Witness};
+use air8::shield_v3::hash::{node, Digest};
+use air8::shield_v3::witness::{sparse, Input, Output, Witness};
 use stark8::Fp;
 
 pub fn d(a: [u64; 4]) -> Digest {

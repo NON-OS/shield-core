@@ -1,14 +1,16 @@
 // NONOS Operating System (AGPL-3.0-or-later)
-//! The transfer AIR end to end: an honest transfer (two notes of a sparse
-//! tree, three outputs, the insert) proves and verifies; a dummy input
-//! proves; a changed public word is refused.
+//! The v4 transfer AIR end to end: an honest transfer with two queued leaves
+//! proves and verifies; every word the circuit constrains is enforced; a
+//! dummy input proves and must be worth nothing; a transfer may spend a
+//! queue leaf it inserts, against R′, but never one of its own outputs.
 
 use air8::shield::air::TransferAir;
-
+use air8::shield::fixture::{d, example, place};
+use air8::shield::hash::{pk, tag, Digest};
+use air8::shield::layout::public::*;
 use air8::shield::trace::trace;
-use air8::shield::witness::sparse;
-use stark8::stark::{prove, verify, Params};
-use stark8::Fp;
+use air8::shield::witness::Witness;
+use stark8::stark::{prove, verify, Params, ProveError};
 
 const P: Params = Params {
     log_blowup: 3,
@@ -20,40 +22,50 @@ const P: Params = Params {
     log_arity: 1,
 };
 
-mod common;
-use common::{d, witness};
+fn proves(w: &Witness) -> Result<(), ProveError> {
+    let air = TransferAir::new(&w.words()).expect("words in range");
+    let proof = prove(&air, &trace(w), &P, b"transfer v4")?;
+    assert_eq!(verify(&air, &proof, &P), Ok(()));
+    Ok(())
+}
 
 #[test]
 fn an_honest_transfer_proves_and_verifies() {
-    let w = witness();
+    let w = example();
+    assert_eq!(proves(&w), Ok(()));
     let air = TransferAir::new(&w.words()).unwrap();
-    let proof = prove(&air, &trace(&w), &P, b"transfer").expect("proves");
-    assert_eq!(verify(&air, &proof, &P), Ok(()));
+    let proof = prove(&air, &trace(&w), &P, b"transfer v4").unwrap();
     let mut words = w.words();
-    words[44] += 1;
-    let other = TransferAir::new(&words).unwrap();
-    assert!(verify(&other, &proof, &P).is_err());
+    words[FEE] += 1;
+    assert!(verify(&TransferAir::new(&words).unwrap(), &proof, &P).is_err());
 }
 
-/// Every public word the circuit constrains is enforced: the trace of one
-/// transfer does not prove another's words. The words it only binds (chain,
-/// pool, payee, the asset's address beyond its id, counterparty, the
-/// ciphertext's hash) leave it provable, and the transcript binds them.
+/// The words it only binds (chain, pool, payee, counterparty, the
+/// ciphertext's hash) leave the trace provable; the transcript binds them.
 #[test]
 fn every_constrained_word_is_enforced() {
-    use air8::shield::layout::public::*;
-    use stark8::stark::ProveError;
-    let w = witness();
+    let w = example();
     let t = trace(&w);
-    let mut constrained = vec![N, FEE, TIP, AMOUNT_IN, AMOUNT_OUT];
-    for at in [R_OLD, R_MEM, R_NEW, NF[0], NF[1], CM[0], CM[1], CM[2]] {
+    let mut constrained = vec![
+        N,
+        FEE,
+        TIP,
+        AMOUNT_IN,
+        AMOUNT_OUT,
+        ASSET,
+        ASSET + 1,
+        ASSET + 2,
+    ];
+    for at in [
+        R_OLD, R_MEM, R_NEW, NF[0], NF[1], CM[0], CM[1], CM[2], Q[0], Q[1], Q[2], Q[3],
+    ] {
         constrained.extend(at..at + 4);
     }
     for i in 0..WORDS {
         let mut words = w.words();
         words[i] = (words[i] + 1) % stark8::fp::P;
         let air = TransferAir::new(&words).unwrap();
-        let r = prove(&air, &t, &P, b"transfer").err();
+        let r = prove(&air, &t, &P, b"transfer v4").err();
         if constrained.contains(&i) {
             assert_eq!(r, Some(ProveError::Unsatisfied), "word {i}");
         } else {
@@ -64,129 +76,82 @@ fn every_constrained_word_is_enforced() {
 
 #[test]
 fn a_dummy_input_proves_and_must_be_worth_nothing() {
-    let mut w = witness();
+    let mut w = example();
     w.inputs[1].dummy = true;
     w.inputs[1].v = 0;
     w.inputs[1].seed = d([9, 9, 9, 9]);
     (w.fee, w.tip, w.outputs[2].v) = (0, 0, 0);
-    let air = TransferAir::new(&w.words()).unwrap();
-    let proof = prove(&air, &trace(&w), &P, b"dummy").expect("proves");
-    assert_eq!(verify(&air, &proof, &P), Ok(()));
-    // A dummy carrying value, balanced by an output, does not prove.
+    assert_eq!(proves(&w), Ok(()));
     w.inputs[1].v = 7;
     w.outputs[2].v = 7;
-    let air = TransferAir::new(&w.words()).unwrap();
-    assert!(prove(&air, &trace(&w), &P, b"dummy").is_err());
+    assert!(proves(&w).is_err());
 }
 
 #[test]
-fn unbalanced_values_do_not_prove() {
-    let mut w = witness();
-    w.outputs[1].v += 1;
-    let air = TransferAir::new(&w.words()).unwrap();
-    assert!(prove(&air, &trace(&w), &P, b"unbalanced").is_err());
-}
-
-#[test]
-fn values_are_below_2_61() {
-    use air8::shield::layout::{public, VALUE_LIMIT};
-    let mut w = witness();
-    // An output of 2^61, balanced, does not prove.
-    (w.inputs[0].v, w.outputs[0].v, w.outputs[1].v) = (VALUE_LIMIT + 100, VALUE_LIMIT, 100);
-    let air = TransferAir::new(&w.words()).unwrap();
-    assert!(prove(&air, &trace(&w), &P, b"limit").is_err());
-    // A fee of 2^61 is refused before any proof.
-    let mut words = witness().words();
-    words[public::FEE] = VALUE_LIMIT;
+fn asset_limbs_past_their_widths_are_refused() {
+    let mut words = example().words();
+    words[ASSET + 2] = 1 << 48;
     assert!(TransferAir::new(&words).is_none());
+    words[ASSET + 2] = (1 << 48) - 1;
+    assert!(TransferAir::new(&words).is_some());
 }
 
-#[test]
-fn an_eth_transfer_balances_as_one_asset_and_both_inputs_may_be_dummies() {
-    let mut w = witness();
-    w.asset = [Fp::ZERO; 5];
-    // Input 1 alone pays more than output 2, the fee and the tip; input 0
-    // covers less than outputs 0 and 1: only the sum balances.
-    (w.inputs[0].v, w.inputs[1].v) = (400, 400);
-    let (paths, _) = sparse(&[(5, w.cm_in(0)), (9, w.cm_in(1))], 32, 0);
-    w.inputs[0].siblings = paths[0].clone();
-    w.inputs[1].siblings = paths[1].clone();
-    let air = TransferAir::new(&w.words()).unwrap();
-    let proof = prove(&air, &trace(&w), &P, b"eth").expect("proves");
-    assert_eq!(verify(&air, &proof, &P), Ok(()));
-    let mut w = witness();
-    for i in 0..2 {
-        (w.inputs[i].dummy, w.inputs[i].v, w.inputs[i].seed) = (true, 0, d([i as u64; 4]));
+/// Input 0 spends the note at leaf 8n + slot of the subtree this transfer
+/// inserts: queue leaf `slot` for slot < 4, else output 0 or 1 (slot 4 or
+/// 5, the outputs in the transfer asset), made the spender's note worth `v`.
+fn spend_inserted(slot: u64, v: u64) -> Witness {
+    let mut w = example();
+    let r: Digest = d([77, 1, 2, 3]);
+    w.inputs[0].r = r;
+    w.inputs[0].v = v;
+    w.inputs[0].pos = 8 * w.n + slot;
+    let mine = tag(&pk(&w.nk()), &r);
+    if slot < 4 {
+        w.queue[slot as usize] = w.cm_in(0);
+    } else {
+        // Outputs 0 and 1 are in the transfer asset: the spent one carries
+        // the whole value and the other none, so the transfer balances.
+        let j = slot as usize - 4;
+        w.outputs[1 - j].v = 0;
+        w.outputs[j] = air8::shield::witness::Output { t: mine, v };
     }
-    (w.amount_in, w.fee, w.tip) = (785, 0, 0);
-    w.outputs[2].v = 0;
-    w.amount_in = 500;
-    let air = TransferAir::new(&w.words()).unwrap();
-    let proof = prove(&air, &trace(&w), &P, b"deposit").expect("a deposit proves");
-    assert_eq!(verify(&air, &proof, &P), Ok(()));
+    let before = [(5u64, example().cm_in(0)), (9, w.cm_in(1))];
+    let base = 8 * w.n;
+    let mut after: Vec<(u64, Digest)> = w
+        .queue
+        .iter()
+        .enumerate()
+        .map(|(j, q)| (base + j as u64, *q))
+        .collect();
+    after.extend((0..3).map(|j| (base + 4 + j as u64, w.cm_out(j))));
+    place(&mut w, &before, &after);
+    w
 }
 
-/// The words the circuit only binds: flipping any one of them makes the
-/// honest proof fail verification, so the payee, the pool, the chain, the
-/// counterparty and the ciphertext cannot be redirected.
 #[test]
-fn every_bound_word_is_bound_by_the_transcript() {
-    let w = witness();
-    let air = TransferAir::new(&w.words()).unwrap();
-    let proof = prove(&air, &trace(&w), &P, b"bound").unwrap();
-    let bound: Vec<usize> = (0..11).chain(48..66).collect();
-    for i in bound {
-        let mut words = w.words();
-        words[i] = (words[i] + 1) % stark8::fp::P;
-        let other = TransferAir::new(&words).unwrap();
-        assert!(verify(&other, &proof, &P).is_err(), "word {i}");
-    }
-}
-
-/// An ETH transfer whose one real input (slot 1) pays the payment, the
-/// change and the fee proves; the same notes with the transfer asset a
-/// token do not balance.
-#[test]
-fn one_eth_note_pays_everything_only_in_eth() {
-    for (asset, ok) in [
-        ([Fp::ZERO; 5], true),
-        ([7u64, 8, 9, 10, 11].map(Fp::new), false),
-    ] {
-        let mut w = witness();
-        w.asset = asset;
-        (w.inputs[0].dummy, w.inputs[0].v, w.inputs[0].seed) = (true, 0, d([3; 4]));
-        w.inputs[1].v = 1000;
-        (w.outputs[0].v, w.outputs[1].v, w.outputs[2].v) = (600, 0, 385);
-        let (paths, _) = sparse(&[(5, w.cm_in(0)), (9, w.cm_in(1))], 32, 0);
-        w.inputs[0].siblings = paths[0].clone();
-        w.inputs[1].siblings = paths[1].clone();
-        let air = TransferAir::new(&w.words()).unwrap();
-        let r = prove(&air, &trace(&w), &P, b"eth");
-        assert_eq!(r.is_ok(), ok, "asset {asset:?}");
-        if let Ok(p) = r {
-            assert_eq!(verify(&air, &p, &P), Ok(()));
-        }
+fn a_transfer_may_spend_a_queue_leaf_it_inserts() {
+    for slot in [0, 3] {
+        let w = spend_inserted(slot, 500);
+        let words = w.words();
+        assert_eq!(
+            words[R_MEM..R_MEM + 4],
+            words[R_NEW..R_NEW + 4],
+            "slot {slot}"
+        );
+        assert_eq!(proves(&w), Ok(()), "slot {slot}");
     }
 }
 
-/// The asset id is not the prover's: notes hashed as ETH, one paying
-/// everything, published with a token's asset words, make a proof valid for
-/// an AIR whose id is forced to 0, and the AIR the words give refuses it.
 #[test]
-fn a_token_proof_with_the_id_forced_to_zero_is_refused() {
-    let mut w = witness();
-    w.asset = [Fp::ZERO; 5];
-    (w.inputs[0].dummy, w.inputs[0].v, w.inputs[0].seed) = (true, 0, d([3; 4]));
-    w.inputs[1].v = 1000;
-    (w.outputs[0].v, w.outputs[1].v, w.outputs[2].v) = (600, 0, 385);
-    let (paths, _) = sparse(&[(5, w.cm_in(0)), (9, w.cm_in(1))], 32, 0);
-    w.inputs[0].siblings = paths[0].clone();
-    w.inputs[1].siblings = paths[1].clone();
-    let mut words = w.words();
-    words[48..53].copy_from_slice(&[7, 8, 9, 10, 11]);
-    let forced = TransferAir::with_forced_id(&words, 0).unwrap();
-    let proof = prove(&forced, &trace(&w), &P, b"forged").expect("proves under id 0");
-    assert_eq!(verify(&forced, &proof, &P), Ok(()));
-    let honest = TransferAir::new(&words).unwrap();
-    assert!(verify(&honest, &proof, &P).is_err());
+fn a_transfer_may_not_spend_its_own_output() {
+    for slot in [4, 5] {
+        let w = spend_inserted(slot, 200);
+        let words = w.words();
+        assert_eq!(
+            words[R_MEM..R_MEM + 4],
+            words[R_NEW..R_NEW + 4],
+            "slot {slot}"
+        );
+        assert_eq!(proves(&w), Err(ProveError::Unsatisfied), "slot {slot}");
+    }
 }

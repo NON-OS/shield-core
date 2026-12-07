@@ -1,7 +1,8 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
-//! The note scheme's hashes, natively: a tagged Poseidon2 sponge and the tree
-//! node (`docs/24-transfer-air.md`, section 1).
+//! The note scheme's hashes, natively (docs/02, section 2.2): a tagged
+//! Poseidon2 sponge, the tree node, keys, nullifiers, the owner tag and the
+//! commitment.
 //!
 //! `sponge(t, x)` starts from `[0; 8]` with lane 6 = t and lane 7 = |x|,
 //! overwrites lanes 0..3 with each chunk of four inputs (the last padded
@@ -17,6 +18,8 @@ pub const NF: u64 = 2;
 pub const NF_DUMMY: u64 = 3;
 pub const NK: u64 = 4;
 pub const PK: u64 = 5;
+/// The owner tag's sponge tag.
+pub const T: u64 = 6;
 
 /// The tagged sponge over `x`.
 pub fn sponge(tag: u64, x: &[Fp]) -> Digest {
@@ -45,26 +48,6 @@ pub fn pk(nk: &Digest) -> Digest {
     sponge(PK, nk)
 }
 
-/// A note's asset as five 32-bit limbs, low first: an address, or zero for ETH.
-pub type Asset = [Fp; 5];
-
-/// A note's commitment: holder tag, value, asset id (0 ETH, 1 the pool's
-/// token), blinding. The holder tag comes first, so the circuit absorbs it
-/// straight from the permutation that computed it.
-pub fn cm(v: u64, id: u64, pk: &Digest, rho: &Digest) -> Digest {
-    let mut x = pk.to_vec();
-    x.push(Fp::new(v));
-    x.push(Fp::new(id));
-    x.extend_from_slice(rho);
-    sponge(CM, &x)
-}
-
-/// The asset id of a record's asset words: 0 for ETH (all zero), 1 for the
-/// pool's token (the pool refuses any other).
-pub fn id_of(asset: &Asset) -> u64 {
-    asset.iter().any(|&a| a != Fp::ZERO) as u64
-}
-
 /// A spent note's nullifier: its holder's nk, its commitment, its position.
 pub fn nf(nk: &Digest, cm: &Digest, pos: u64) -> Digest {
     let mut x = alloc::vec::Vec::with_capacity(9);
@@ -80,4 +63,31 @@ pub fn nf_dummy(seed: &Digest) -> Digest {
     let mut x = seed.to_vec();
     x.extend_from_slice(&[Fp::ZERO; 5]);
     sponge(NF_DUMMY, &x)
+}
+
+/// An asset: three limbs of its address (56, 56, 48 bits, low first), all
+/// zero for ETH.
+pub type Asset = [Fp; 3];
+
+pub const ETH: Asset = [Fp::ZERO; 3];
+
+/// A note's owner tag, H_T(pk, r): four lanes, so a collision opening one
+/// note under two keys costs 2^128.
+pub fn tag(pk: &Digest, r: &Digest) -> Digest {
+    let mut x = pk.to_vec();
+    x.extend_from_slice(r);
+    sponge(T, &x)
+}
+
+/// A note's commitment, H_CM(t, v, asset): eight inputs, two permutations.
+pub fn cm(t: &Digest, v: u64, asset: &Asset) -> Digest {
+    let mut x = t.to_vec();
+    x.push(Fp::new(v));
+    x.extend_from_slice(asset);
+    sponge(CM, &x)
+}
+
+/// Whether an asset is a token rather than ETH.
+pub fn is_token(asset: &Asset) -> bool {
+    asset.iter().any(|&a| a != Fp::ZERO)
 }

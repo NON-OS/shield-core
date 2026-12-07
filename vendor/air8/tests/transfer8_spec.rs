@@ -27,7 +27,7 @@ fn equal_words_keep_the_rules_shape() {
     use air8::shield::air::TransferAir;
     use stark8::air::Air;
     let generic = TransferAir::new(&air8::shield::fixture::example().words()).unwrap();
-    let flat = TransferAir::new(&[0u64; 66]).unwrap();
+    let flat = TransferAir::new(&[0u64; air8::shield::layout::public::WORDS]).unwrap();
     assert_eq!(flat.row_sets(), generic.row_sets());
     assert_eq!(flat.row_constraints(), generic.row_constraints());
 }

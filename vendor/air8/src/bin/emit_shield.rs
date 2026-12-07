@@ -3,10 +3,11 @@
 //!
 //!     emit_shield <out-dir>
 //!
-//! writes `vectors.json`: notes (sk, v, asset id, rho, pos and the nk, pk, cm,
-//! nf they give) and dummy nullifiers, every element a canonical integer.
+//! writes `vectors.json`: notes (sk, r, v, the asset's three limbs, pos and
+//! the nk, pk, owner tag t, cm and nf they give) and dummy nullifiers, every
+//! element a canonical integer.
 
-use air8::shield::hash::{cm, nf, nf_dummy, nk, pk, Digest};
+use air8::shield::hash::{cm, nf, nf_dummy, nk, pk, tag, Digest};
 use stark8::Fp;
 
 fn list(v: &[Fp]) -> String {
@@ -24,30 +25,32 @@ fn main() {
         std::process::exit(2)
     });
     let m = stark8::fp::P - 1;
-    let notes: [(Digest, u64, u64, Digest, u64); 3] = [
-        (d([1, 2, 3, 4]), 0, 0, d([5, 6, 7, 8]), 0),
+    let top = [(1u64 << 56) - 1, (1 << 56) - 1, (1 << 48) - 1];
+    let notes: [(Digest, u64, [u64; 3], Digest, u64); 3] = [
+        (d([1, 2, 3, 4]), 0, [0, 0, 0], d([5, 6, 7, 8]), 0),
         (
             d([m, m - 1, 7, 1 << 40]),
             (1 << 61) - 1,
-            1,
+            top,
             d([9, m, 11, 12]),
             (1 << 32) - 1,
         ),
         (
             d([42, 0, 0, 1]),
             1_000_000_000,
-            1,
+            [0x1234_5678, 0x9abc, 1],
             d([0, 0, 0, 0]),
-            4 * 77 + 2,
+            8 * 77 + 2,
         ),
     ];
     let mut rows = Vec::new();
-    for (sk, v, a, rho, pos) in notes {
+    for (sk, v, a, r, pos) in notes {
         let (k, p) = (nk(&sk), pk(&nk(&sk)));
-        let c = cm(v, a, &p, &rho);
+        let t = tag(&p, &r);
+        let c = cm(&t, v, &a.map(Fp::new));
         rows.push(format!(
-            "{{\"sk\": {}, \"v\": {v}, \"id\": {a}, \"rho\": {}, \"pos\": {pos}, \"nk\": {}, \"pk\": {}, \"cm\": {}, \"nf\": {}}}",
-            list(&sk), list(&rho), list(&k), list(&p), list(&c), list(&nf(&k, &c, pos))
+            "{{\"sk\": {}, \"r\": {}, \"v\": {v}, \"asset\": {}, \"pos\": {pos}, \"nk\": {}, \"pk\": {}, \"t\": {}, \"cm\": {}, \"nf\": {}}}",
+            list(&sk), list(&r), list(&a.map(Fp::new)), list(&k), list(&p), list(&t), list(&c), list(&nf(&k, &c, pos))
         ));
     }
     let dummies: Vec<String> = [d([0, 0, 0, 0]), d([3, 1, 4, 1])]

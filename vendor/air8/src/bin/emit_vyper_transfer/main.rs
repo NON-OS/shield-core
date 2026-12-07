@@ -6,8 +6,8 @@
 //!
 //!     emit_vyper_transfer > evm/vyper/transfer_rules.vy
 //!
-//! Rules are built with stand-ins for the 66 words and the asset id, so a
-//! constant that comes from a word, or the id, stays a reference the
+//! Rules are built with stand-ins for the 80 words and the token flag, so a
+//! constant that comes from a word, or the flag, stays a reference the
 //! verifier fills from the statement. Ops are 16 bits, sixteen to a word:
 //! the high four bits the op, the low twelve its operand.
 //!
@@ -17,16 +17,15 @@
 //! | 1 | i | push next[i] |
 //! | 2 | k | push CONSTS[k] |
 //! | 3 | w | push the statement's word w |
-//! | 4 | | push the asset id |
+//! | 4 | | push the token flag (1 if any asset limb is nonzero, else 0) |
 //! | 5, 6, 7 | | add, subtract, multiply the top two |
 //! | 8 | s | pop a rule's value, over row set s |
 
 use air8::shield::expr::E;
-use air8::shield::{layout::public::WORDS, rules_with_id};
+use air8::shield::layout::public::WORDS;
+use air8::shield::{rules, stand_in as sentinel, FLAG_STAND_IN as ID};
 use stark8::air::Air;
 use stark8::fp::Fp;
-
-use air8::shield::{stand_in as sentinel, ID_STAND_IN as ID};
 
 mod tables;
 use tables::{array, barycentric, decimal, pack, pack_terms};
@@ -65,8 +64,9 @@ fn emit(e: &E, ops: &mut Vec<u16>, consts: &mut Vec<u64>) {
 }
 
 fn main() {
-    let words: Vec<u64> = (0..WORDS).map(sentinel).collect();
-    let r = rules_with_id(&words, ID);
+    let mut words: Vec<u64> = (0..WORDS).map(sentinel).collect();
+    words.push(ID);
+    let r = rules(&words);
     let (sets, which) = r.sets();
     let (mut ops, mut consts) = (Vec::new(), Vec::new());
     for ((e, _), &s) in r.rules.iter().zip(&which) {

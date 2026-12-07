@@ -7,7 +7,7 @@
 //! cm = H_CM(pk, v, asset id, rho), nf = H_NF(nk, cm, position), and a dummy input's
 //! nullifier H_NF_DUMMY(seed, 0^5). Words are the pool's 32-byte encoding.
 
-use air8::shield::hash;
+use air8::shield_v3::hash;
 use stark8::Fp;
 
 use super::{from_word, to_word};

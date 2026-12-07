@@ -1,10 +1,10 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
-//! The transfer's trace: both lanes run block by block, each block's input
-//! formed as its rule says, its witness lanes and bit set on the load row
-//! before it, the registers on every row, the range check's segments.
+//! The v4 transfer's trace: both lanes spend their input block by block,
+//! each block's input formed as its rule says, its witness lanes and bit set
+//! on the load row before it; `fill` does the rest.
 
-use super::hash::{id_of, Digest, CM, NF, NF_DUMMY, NK as TAG_NK, PK as TAG_PK};
+use super::hash::{Asset, Digest, CM, ETH, NF, NF_DUMMY, NK as TAG_NK, PK as TAG_PK, T as TAG_T};
 use super::layout::*;
 use super::witness::Witness;
 use crate::p2;
@@ -12,16 +12,16 @@ use alloc::vec;
 use alloc::vec::Vec;
 use stark8::Fp;
 
-pub(super) type State = [Fp; 8];
+pub(crate) type State = [Fp; 8];
 
-pub(super) struct T(pub(super) Vec<Vec<Fp>>);
+pub(crate) struct T(pub(crate) Vec<Vec<Fp>>);
 
 impl T {
-    pub(super) fn set(&mut self, col: usize, row: usize, v: Fp) {
+    pub(crate) fn set(&mut self, col: usize, row: usize, v: Fp) {
         self.0[col][row] = v;
     }
     /// Run block c on `lane` from `input`; its output.
-    pub(super) fn block(&mut self, lane: usize, c: usize, input: State) -> State {
+    pub(crate) fn block(&mut self, lane: usize, c: usize, input: State) -> State {
         let mut s = input;
         for r in 0..BLOCK {
             for (i, &x) in s.iter().enumerate() {
@@ -34,7 +34,7 @@ impl T {
         s
     }
     /// The witness lanes (and bit) a block's rule reads, on its load row.
-    pub(super) fn wit(&mut self, lane: usize, c: usize, w: &[Fp], bit: Option<bool>) {
+    pub(crate) fn wit(&mut self, lane: usize, c: usize, w: &[Fp], bit: Option<bool>) {
         let row = if c == 0 { 0 } else { input_row(c) - 1 };
         w.iter()
             .enumerate()
@@ -45,29 +45,34 @@ impl T {
     }
 }
 
-pub(super) fn st(lo: [Fp; 4], hi: [Fp; 4]) -> State {
+pub(crate) fn st(lo: [Fp; 4], hi: [Fp; 4]) -> State {
     [lo[0], lo[1], lo[2], lo[3], hi[0], hi[1], hi[2], hi[3]]
 }
 
-pub(super) fn head(tag: u64, len: u64) -> [Fp; 4] {
+pub(crate) fn head(tag: u64, len: u64) -> [Fp; 4] {
     [Fp::ZERO, Fp::ZERO, Fp::new(tag), Fp::new(len)]
 }
 
-pub(super) fn lo(s: &State) -> Digest {
+pub(crate) fn lo(s: &State) -> Digest {
     [s[0], s[1], s[2], s[3]]
 }
 
-pub(super) fn hi(s: &State) -> [Fp; 4] {
+pub(crate) fn hi(s: &State) -> [Fp; 4] {
     [s[4], s[5], s[6], s[7]]
 }
 
 /// A level's input: (node ‖ sibling), swapped when the bit is set.
-pub(super) fn level(node: Digest, sib: Digest, bit: bool) -> State {
+pub(crate) fn level(node: Digest, sib: Digest, bit: bool) -> State {
     if bit {
         st(sib, node)
     } else {
         st(node, sib)
     }
+}
+
+/// A commitment's second absorption: the value and the asset's limbs.
+pub(super) fn value_chunk(v: u64, a: &Asset) -> [Fp; 4] {
+    [Fp::new(v), a[0], a[1], a[2]]
 }
 
 /// The trace for `w`; the registers, accumulators and range columns too.
@@ -80,17 +85,14 @@ pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
         t.wit(lane, NK_BLOCK, &w.sk, None);
         let mut s = t.block(lane, NK_BLOCK, st(w.sk, head(TAG_NK, 4)));
         s = t.block(lane, PK_BLOCK, st(lo(&s), head(TAG_PK, 4)));
-        s = t.block(lane, CM_BLOCK, st(lo(&s), head(CM, 10)));
-        let id = Fp::new(if lane == 0 { id_of(&w.asset) } else { 0 });
-        t.wit(lane, CM_BLOCK + 1, &x.rho[..2], None);
-        s = t.block(
-            lane,
-            CM_BLOCK + 1,
-            st([Fp::new(x.v), id, x.rho[0], x.rho[1]], hi(&s)),
-        );
-        t.wit(lane, CM_BLOCK + 2, &x.rho[2..], None);
-        let tail = [x.rho[2], x.rho[3], Fp::ZERO, Fp::ZERO];
-        s = t.block(lane, CM_BLOCK + 2, st(tail, hi(&s)));
+        s = t.block(lane, T_BLOCK, st(lo(&s), head(TAG_T, 8)));
+        t.wit(lane, T_BLOCK + 1, &x.r, None);
+        s = t.block(lane, T_BLOCK + 1, st(x.r, hi(&s)));
+        s = t.block(lane, CM_BLOCK, st(lo(&s), head(CM, 8)));
+        let asset = if lane == 0 { w.asset } else { ETH };
+        let chunk = value_chunk(x.v, &asset);
+        s = t.block(lane, CM_BLOCK + 1, st(chunk, hi(&s)));
+        let pos = if x.dummy { 0 } else { x.pos };
         let (mut acc, mut wt) = (Fp::ZERO, Fp::ONE);
         for l in 0..DEPTH {
             let (c, b) = (PATH_BLOCK + l, x.pos >> l & 1 == 1);
@@ -106,12 +108,8 @@ pub fn trace(w: &Witness) -> Vec<Vec<Fp>> {
         s = t.block(lane, NF_BLOCK, st(first, head(tag, 9)));
         let cmi = if d { [Fp::ZERO; 4] } else { w.cm_in(lane) };
         s = t.block(lane, NF_BLOCK + 1, st(cmi, hi(&s)));
-        let pos = Fp::new(if d { 0 } else { x.pos });
-        t.block(
-            lane,
-            NF_BLOCK + 2,
-            st([pos, Fp::ZERO, Fp::ZERO, Fp::ZERO], hi(&s)),
-        );
+        let p: State = st([Fp::new(pos), Fp::ZERO, Fp::ZERO, Fp::ZERO], hi(&s));
+        t.block(lane, NF_BLOCK + 2, p);
     }
     super::fill::rest(&mut t, w, &mut acc_rows);
     t.0

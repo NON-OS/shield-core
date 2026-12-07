@@ -1,7 +1,7 @@
 // NONOS Operating System (AGPL-3.0-or-later)
 
-//! The transfer's row rules, block by block (`layout`). A block's input is
-//! set on the load row before it: `Next` cells are the input, `Cur` cells
+//! The rule helpers, block by block (`layout`). A block's input is set on
+//! the load row before it: `Next` cells are the input, `Cur` cells
 //! the previous block's output, the witness lanes and bits, and the
 //! registers. Block 0's input is set on row 0 itself.
 
@@ -116,23 +116,6 @@ pub fn digest(words: &[u64], at: usize) -> [E; 4] {
 /// The register `col..col+4` as a chunk.
 pub fn reg4(col: usize) -> [E; 4] {
     core::array::from_fn(|i| E::Cur(col + i))
-}
-
-/// A note's asset id: the transfer asset's (1 for the token, 0 for ETH)
-/// for a note in it, ETH's 0 otherwise.
-pub fn asset_id(words: &[u64], transfer: bool) -> u64 {
-    // A 67th word, when present, stands for the id itself (`rules_with_id`).
-    let id = match words.get(public::WORDS) {
-        Some(&id) => id,
-        None => words[public::ASSET..public::ASSET + 5]
-            .iter()
-            .any(|&x| x != 0) as u64,
-    };
-    if transfer {
-        id
-    } else {
-        0
-    }
 }
 
 /// The nullifier's tag: NF, or NF_DUMMY for a dummy.

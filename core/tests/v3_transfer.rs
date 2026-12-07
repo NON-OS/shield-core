@@ -12,7 +12,7 @@
 //! payment, the sender recovers both change notes from the record alone, and the proof
 //! the wallet makes verifies under the format 8 transfer AIR.
 
-use air8::shield::air::TransferAir;
+use air8::shield_v3::air::TransferAir;
 use nox_shield_core::notes::xwing::Opened;
 use nox_shield_core::v3::record::{Record, HEADER, PAYMENT};
 use nox_shield_core::v3::transfer::{build, prove, Held, Plan, TransferError, T1};

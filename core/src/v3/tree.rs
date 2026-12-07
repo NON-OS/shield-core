@@ -7,8 +7,8 @@
 //! inserts the subtree [cm0, cm1, cm2, 0] at leaves 4n to 4n + 3. The wallet keeps every
 //! leaf and computes a path or a root from them when it proves.
 
-use air8::shield::hash::{node, Digest};
 use air8::shield::tree::sparse;
+use air8::shield_v3::hash::{node, Digest};
 use stark8::poseidon2::zeros;
 use stark8::Fp;
 

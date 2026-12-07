@@ -8,10 +8,10 @@
 //! seals the payment to its recipient, and refuses to prove unless the record's 66 public
 //! words are exactly the witness's.
 
-use air8::shield::air::TransferAir;
-use air8::shield::hash::Digest;
-use air8::shield::trace::trace;
-use air8::shield::witness::{Input, Output, Witness};
+use air8::shield_v3::air::TransferAir;
+use air8::shield_v3::hash::Digest;
+use air8::shield_v3::trace::trace;
+use air8::shield_v3::witness::{Input, Output, Witness};
 use sha3::{Digest as _, Keccak256};
 use stark8::hash::Keccak25;
 use stark8::stark::{prove_with, Params};
