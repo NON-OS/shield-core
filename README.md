@@ -56,10 +56,11 @@ for mainnet:
   default; sending it at once takes an explicit tap ([22-withdrawals.md](docs/22-withdrawals.md)).
 - **Chain data alone.** The scanner rebuilds the tree, the wallet's payments and its own change
   notes from settled records and its keys.
-- **Proving time.** 4.08 s median for a 58 KB transfer proof on 4 cores of a 2.3 GHz Xeon cloud
-  VM, and 6.54 s on one (nine runs each, `NONOS_PROVER_THREADS`; the grinds make single runs vary
-  from 1.9 s to 5.9 s on 4 cores). The prover uses every core by default, with the same bytes at
-  any thread count. Laptop and phone figures are not measured yet.
+- **Proving time.** For a 57 KB transfer proof on a 2.3 GHz Xeon cloud VM, nine runs each
+  (`NONOS_PROVER_THREADS`): median 5.17 s on 4 cores, 19.6 s on one. The 26-bit query grind is a
+  search whose time varies run to run, so a slow run takes much longer than the median: the
+  slowest of the nine took 42.9 s on 4 cores. The prover uses every core by default, with the
+  same bytes at any thread count. Laptop and phone figures are not measured yet.
 
 Every format is held byte for byte to the pool's pinned vectors (`spec/v3`).
 

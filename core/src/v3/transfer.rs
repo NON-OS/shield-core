@@ -29,8 +29,8 @@ use crate::entropy::fill;
 /// (`t1lab/src/bin/emit_t1_transfer.rs`), at least 100 provable bits.
 pub const T1: Params = Params {
     log_blowup: 6,
-    queries: 26,
-    query_grind: 24,
+    queries: 25,
+    query_grind: 26,
     commit_grind: 20,
     deep_grind: 20,
     final_log: 6,
