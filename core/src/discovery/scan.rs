@@ -1,5 +1,5 @@
 //! Deciding which of the pool's outputs belong to this wallet, trying each one locally.
-//! An opened ciphertext is kept only if it commits to the tree's leaf with a spend key we derive.
+//! An opened ciphertext is kept only if it commits to the tree's leaf with a spend key the wallet derives.
 
 use super::output::PoolOutput;
 use super::stats::ScanStats;

@@ -1,4 +1,4 @@
-//! The owner's yes to a held review: a send, a swap or a deposit. The review must be current and
+//! The user's yes to a held review: a send, a swap or a deposit. The review must be current and
 //! worked out for the account now unlocked, and a deposit's note is stored before it leaves.
 
 use super::account_view::VALID_FOR;

@@ -66,7 +66,7 @@ impl Opening {
 
 /// How far a blob got before it was ruled out, in the order the reader tries.
 pub enum Opened {
-    /// Not this version's length or version, or the view tag says not ours.
+    /// Not this version's length or version, or the view tag says another wallet's.
     Skip,
     /// The tag matched and the seal did not open: a one-in-256 collision.
     Refuse,

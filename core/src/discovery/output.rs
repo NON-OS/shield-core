@@ -1,7 +1,7 @@
 //! One pool output, as the sequencer serves it.
 //!
 //! Every record is the same size, so the length of a reply says how many
-//! outputs it carries and nothing about which of them are ours.
+//! outputs it carries and nothing about which of them belong to the wallet.
 
 use crate::notes::CIPHER_LEN;
 

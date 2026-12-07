@@ -1,5 +1,5 @@
-//! Trying a note ciphertext as ours. The view tag is checked before the AEAD, so an output
-//! that is not ours costs a key agreement and a byte compare, not a full decryption.
+//! Trying a note ciphertext as the wallet's own. The view tag is checked before the AEAD, so an output
+//! that belongs to another wallet costs a key agreement and a byte compare, not a full decryption.
 
 use super::super::kdf::{note_key, view_tag};
 use super::super::plaintext::{NotePlaintext, PLAIN_LEN};

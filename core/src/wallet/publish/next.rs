@@ -16,7 +16,7 @@ pub enum Next {
     Republish,
 }
 
-/// The next step at `now`, and whether settling it from the public account is offered.
+/// The step due at `now`, and whether settling it from the public account is offered.
 pub fn next(now: u64, record: &Published, seen: Seen) -> (Next, bool) {
     let step = match seen {
         Seen::Landed(tx) => return (Next::Landed(tx), false),

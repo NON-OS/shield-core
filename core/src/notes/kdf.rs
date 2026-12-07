@@ -1,6 +1,6 @@
 //! The note key and view tag, derived from a note's shared secret.
 //! Binding both public halves into the key stops replay under another ephemeral, which keeps the
-//! fixed nonce safe. The view tag is never sent: a server holding it would know which are ours.
+//! fixed nonce safe. The view tag is never sent: a server holding it would know which outputs are the wallet's.
 
 use blake3::Hasher;
 

@@ -5,10 +5,9 @@
 
 //! A wallet needs nothing configured to exist.
 //!
-//! First run used to demand a sequencer onion before a wallet could exist,
-//! which blocked setup for anyone who only wanted to receive or deposit. Now a
-//! wallet is a directory and a keystore, and it opens, gives its address, locks
-//! and unlocks with nothing else set.
+//! A wallet is a directory and a keystore: it opens, gives its address, locks
+//! and unlocks with nothing else set, so anyone who only wants to receive or
+//! deposit can set one up at once.
 
 use nox_shield_core::custody::HardwareGuard;
 use nox_shield_core::error::CustodyError;

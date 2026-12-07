@@ -7,7 +7,7 @@
 //!
 //! Each output costs one key agreement and one hash to reach its view tag, and
 //! an authenticated decryption only on the roughly one in 256 whose tag
-//! matches. The sample here is built so none of them is ours, which is the
+//! matches. The sample here is built so none of them belongs to the wallet, which is the
 //! common case and the one that has to be cheap.
 //!
 //! ```sh

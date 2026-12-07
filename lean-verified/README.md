@@ -17,7 +17,7 @@ and a call to a SAT solver, which shows as a `_native` axiom.
 | `split_fraction_is_below_the_scale` | the base units left after the whole tokens are always below 10^18 |
 | `split_then_combine_is_the_identity` | showing a balance as a decimal and reading it back loses nothing, and neither direction can fail |
 | `combine_refuses_a_carrying_fraction` | a fraction of 10^18 or more is refused and never folded into the whole |
-| `the_transfer_balances` | whenever a transfer is planned, the two notes spent equal the amount, the fee and the change, with no wrap |
+| `the_transfer_balances` | whenever a transfer is built, the two notes spent equal the amount, the fee and the change, with no wrap |
 | `a_covering_pair_is_never_refused` | two notes that cover the amount and the fee always yield a change |
 | `an_uncovered_pair_is_refused` | two notes that fall short are refused, never paid short |
 | `a_glyph_reads_back_as_its_symbol` | each of the 32 address symbols has one character, and it reads back as that symbol |
